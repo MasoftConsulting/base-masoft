@@ -1,0 +1,74 @@
+[
+  {
+    "id": "relogin",
+    "symptom": "L'utilisateur ne peut plus se connecter / la session a expiré",
+    "keywords": ["connexion", "login", "session", "relogger", "mot de passe", "expiré", "authentification"],
+    "steps": [
+      "Vérifier que le compte local JA2 existe et n'est pas verrouillé",
+      "Forcer la re-authentification via le guide de relog",
+      "Si échec persistant, contrôler le certificat du MFP"
+    ],
+    "files": [
+      "Guide/USER GUIDE POUR SE RELOGGER (1).pdf",
+      "Guide/PROCEDURE JA2_Comptes locaux.docx"
+    ],
+    "category": "Authentification"
+  },
+  {
+    "id": "scan-to-mail",
+    "symptom": "Le scan vers e-mail ne part pas / carnet d'adresses vide",
+    "keywords": ["scan", "mail", "carnet", "adresse", "recto", "verso", "numérisation", "smtp"],
+    "steps": [
+      "Vérifier le carnet d'adresses du MFP",
+      "Contrôler les paramètres recto/verso",
+      "Tester un scan simple puis un scan vers e-mail"
+    ],
+    "files": ["Guide/SCAN TO MAIL- CARNET D'ADRESSE - RECTO VERSO.docx"],
+    "category": "Scan"
+  },
+  {
+    "id": "format-papier",
+    "symptom": "Erreur de format papier / bourrage lié au format",
+    "keywords": ["papier", "format", "bourrage", "a4", "a3", "magasin"],
+    "steps": [
+      "Identifier le magasin concerné",
+      "Appliquer la procédure de résolution de format",
+      "Vérifier les consommables si récurrent"
+    ],
+    "files": [
+      "Guide/Procédures de Résolution_Format_de_papiers.pdf",
+      "Guide/PROCEDURE MAINTENANCE DE CONSOMMABLES.pdf"
+    ],
+    "category": "Impression"
+  },
+  {
+    "id": "certificat-mfp",
+    "symptom": "Certificat à intégrer dans le MFP SHARP (MASC)",
+    "keywords": ["certificat", "sharp", "mfp", "masc", "ssl", "tls"],
+    "steps": [
+      "Récupérer le certificat auprès de l'IT",
+      "Suivre la procédure d'intégration MASC",
+      "Redémarrer le service d'impression"
+    ],
+    "files": [
+      "Guide/Intégration Certificat dans MFP SHARP MASC.docx",
+      "Guide/Intégration Certificat dans MFP SHARP.pdf"
+    ],
+    "category": "Sécurité"
+  },
+  {
+    "id": "oauth2-cr5",
+    "symptom": "Configuration OAuth2 sur la gamme CR5",
+    "keywords": ["oauth2", "oauth", "cr5", "configuration", "cloud", "api"],
+    "steps": [
+      "Consulter la note technique OAuth2 CR5",
+      "Vérifier la version firmware",
+      "Tester la connexion Cloud"
+    ],
+    "files": [
+      "Guide/4757_NT_BDC_69_Configuration_OAuth2_0_sur_la_gamme_CR5.pdf",
+      "Guide/CR5-Cloud-0423-FR.pdf"
+    ],
+    "category": "Cloud"
+  }
+]
