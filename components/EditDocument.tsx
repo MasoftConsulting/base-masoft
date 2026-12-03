@@ -2,73 +2,96 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { KbEntry } from '@/lib/types';
+import { Tag } from './ui';
 
-export default function EditDocument({ entry }: { entry: KbEntry }) {
+export default function EditDocument({ entry, folders }: { entry: KbEntry; folders: string[] }) {
   const router = useRouter();
-  const [isEditing, setIsEditing] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(entry.title);
   const [desc, setDesc] = useState(entry.description);
   const [tags, setTags] = useState(entry.tags.join(', '));
-  const [saving, setSaving] = useState(false);
+  const [folder, setFolder] = useState(entry.folder);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
   async function save() {
-    setSaving(true);
-    await fetch('/api/override', {
+    setBusy(true);
+    setError('');
+    const r = await fetch(`/api/documents/${entry.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        relativePath: entry.relativePath,
         title,
         description: desc,
+        folder,
         tags: tags.split(',').map((t) => t.trim()).filter(Boolean),
       }),
     });
-    setSaving(false);
-    setIsEditing(false);
+    setBusy(false);
+    if (!r.ok) return setError('Enregistrement impossible');
+    setEditing(false);
     router.refresh();
   }
 
-  if (!isEditing) {
+  async function remove() {
+    if (!confirm(`Supprimer définitivement « ${entry.title} » et son fichier ?`)) return;
+    setBusy(true);
+    const r = await fetch(`/api/documents/${entry.id}`, { method: 'DELETE' });
+    if (!r.ok) {
+      setBusy(false);
+      return setError('Suppression impossible');
+    }
+    router.push('/browse');
+    router.refresh();
+  }
+
+  if (!editing) {
     return (
-      <div className="space-y-4 rounded-3xl bg-white p-6 shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
-        <div className="flex items-start justify-between">
-          <div>
-            <div className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-1">Description</div>
-            <p className="text-slate-700">{entry.description || "Aucune description. Ajoutez-en une pour aider les autres à trouver ce document."}</p>
-            {entry.tags.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-1">
-                {entry.tags.map(t => <span key={t} className="rounded-full bg-[#F7F6F3] px-2 py-1 text-xs font-medium text-slate-600">#{t}</span>)}
-              </div>
-            )}
-          </div>
-          <button onClick={() => setIsEditing(true)} className="rounded-full bg-[#F7F6F3] px-4 py-2 text-sm font-medium hover:bg-slate-200">
-            ✏️ Modifier
-          </button>
+      <div className="card space-y-4 p-5">
+        <div>
+          <div className="eyebrow mb-1.5">Description</div>
+          {entry.description ? (
+            <p className="whitespace-pre-line text-sm leading-relaxed text-slate-700">{entry.description}</p>
+          ) : (
+            <p className="text-sm text-slate-400">Aucune description. Ajoutez-en une pour aider vos collègues à trouver ce document.</p>
+          )}
         </div>
+        {entry.tags.length > 0 && (
+          <div className="flex flex-wrap gap-1">{entry.tags.map((t) => <Tag key={t}>{t}</Tag>)}</div>
+        )}
+        <button onClick={() => setEditing(true)} className="btn-ghost w-full">Modifier la fiche</button>
       </div>
     );
   }
 
   return (
-    <div className="space-y-4 rounded-3xl bg-white p-6 shadow-sm border border-slate-200">
+    <div className="card space-y-4 p-5 ring-2 ring-brand-500/20">
       <div>
-        <label className="text-sm font-bold text-slate-700">Titre du document</label>
-        <input value={title} onChange={(e) => setTitle(e.target.value)} className="mt-1 w-full rounded-xl border p-2" />
-      </div>
-      <div>
-        <label className="text-sm font-bold text-slate-700">Description (à quoi sert ce document ?)</label>
-        <textarea value={desc} onChange={(e) => setDesc(e.target.value)} rows={4} className="mt-1 w-full rounded-xl border p-2" placeholder="Ex: Ce guide explique comment configurer le scan vers mail..." />
+        <label className="label" htmlFor="t">Titre</label>
+        <input id="t" value={title} onChange={(e) => setTitle(e.target.value)} className="input py-2.5" />
       </div>
       <div>
-        <label className="text-sm font-bold text-slate-700">Tags (séparés par des virgules)</label>
-        <input value={tags} onChange={(e) => setTags(e.target.value)} className="mt-1 w-full rounded-xl border p-2" />
+        <label className="label" htmlFor="f">Dossier</label>
+        <input id="f" list="doc-folders" value={folder} onChange={(e) => setFolder(e.target.value)} className="input py-2.5" />
+        <datalist id="doc-folders">{folders.map((f) => <option key={f} value={f} />)}</datalist>
       </div>
-      <div className="flex gap-2 justify-end">
-        <button onClick={() => setIsEditing(false)} className="rounded-full px-4 py-2 text-sm font-medium">Annuler</button>
-        <button onClick={save} disabled={saving} className="rounded-full bg-blue-600 px-6 py-2 text-sm font-medium text-white disabled:opacity-50">
-          {saving ? 'Sauvegarde...' : '💾 Enregistrer'}
-        </button>
+      <div>
+        <label className="label" htmlFor="d">Description</label>
+        <textarea id="d" value={desc} onChange={(e) => setDesc(e.target.value)} rows={5} className="input py-2.5"
+          placeholder="Ex. : ce guide explique comment configurer le scan vers mail…" />
       </div>
+      <div>
+        <label className="label" htmlFor="g">Tags <span className="font-normal text-slate-400">(séparés par des virgules)</span></label>
+        <input id="g" value={tags} onChange={(e) => setTags(e.target.value)} className="input py-2.5" />
+      </div>
+      {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+      <div className="flex gap-2">
+        <button onClick={save} disabled={busy || !title.trim()} className="btn-primary flex-1">{busy ? '…' : 'Enregistrer'}</button>
+        <button onClick={() => setEditing(false)} className="btn text-slate-600 hover:bg-slate-100">Annuler</button>
+      </div>
+      <button onClick={remove} disabled={busy} className="w-full pt-1 text-center text-xs font-medium text-red-500 hover:underline">
+        Supprimer ce document
+      </button>
     </div>
   );
 }

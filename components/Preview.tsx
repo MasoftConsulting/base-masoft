@@ -8,7 +8,7 @@ export default function Preview({ entry, fileUrl }: { entry: KbEntry; fileUrl: s
   // === IMAGES ===
   if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp'].includes(ext)) {
     return (
-      <div className="rounded-3xl border bg-white p-4">
+      <div className="card p-4">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={fileUrl} alt={entry.title} className="mx-auto max-h-[75vh] w-full rounded-xl object-contain" />
       </div>
@@ -17,18 +17,18 @@ export default function Preview({ entry, fileUrl }: { entry: KbEntry; fileUrl: s
 
   // === PDF ===
   if (ext === 'pdf') {
-    return <iframe src={fileUrl} className="h-[75vh] w-full rounded-3xl border bg-white" title={entry.title} />;
+    return <iframe src={fileUrl} className="h-[75vh] w-full card" title={entry.title} />;
   }
 
   // === VIDÉO ===
   if (['mp4', 'webm', 'ogg', 'mov'].includes(ext)) {
-    return <video src={fileUrl} controls className="w-full rounded-3xl border bg-black" />;
+    return <video src={fileUrl} controls className="w-full rounded-3xl bg-black" />;
   }
 
   // === AUDIO ===
   if (['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac'].includes(ext)) {
     return (
-      <div className="rounded-3xl border bg-white p-8">
+      <div className="card p-8">
         <div className="mb-4 text-center text-4xl">🎵</div>
         <audio src={fileUrl} controls className="w-full" />
       </div>
@@ -52,7 +52,7 @@ export default function Preview({ entry, fileUrl }: { entry: KbEntry; fileUrl: s
 
   // === HTML ===
   if (['html', 'htm'].includes(ext)) {
-    return <iframe src={fileUrl} sandbox="allow-same-origin" className="h-[75vh] w-full rounded-3xl border bg-white" title={entry.title} />;
+    return <HtmlPreview fileUrl={fileUrl} title={entry.title} />;
   }
 
   // === TEXTE (.txt, .md, .json, .xml, .csv, .log, .html) ===
@@ -118,7 +118,7 @@ function DocxPreview({ fileUrl }: { fileUrl: string }) {
   }
 
   return (
-    <div className="rounded-3xl border bg-white overflow-hidden">
+    <div className="card overflow-hidden">
       {loading && <div className="p-8 text-center text-slate-500">Chargement du document Word…</div>}
       <div
         ref={containerRef}
@@ -166,11 +166,11 @@ function XlsxPreview({ fileUrl }: { fileUrl: string }) {
   }, [fileUrl]);
 
   if (error) return <div className="rounded-3xl border-2 border-dashed border-red-200 bg-red-50 p-8 text-center text-red-700">{error}</div>;
-  if (loading) return <div className="rounded-3xl border bg-white p-8 text-center text-slate-500">Chargement du classeur Excel…</div>;
-  if (!sheets.length) return <div className="rounded-3xl border bg-white p-8 text-center text-slate-500">Aucune feuille trouvée.</div>;
+  if (loading) return <div className="card p-8 text-center text-slate-500">Chargement du classeur Excel…</div>;
+  if (!sheets.length) return <div className="card p-8 text-center text-slate-500">Aucune feuille trouvée.</div>;
 
   return (
-    <div className="rounded-3xl border bg-white overflow-hidden">
+    <div className="card overflow-hidden">
       {sheets.length > 1 && (
         <div className="flex gap-1 overflow-x-auto border-b bg-slate-50 px-2 py-1">
           {sheets.map((s, i) => (
@@ -231,12 +231,12 @@ function ZipPreview({ fileUrl }: { fileUrl: string }) {
   }, [fileUrl]);
 
   if (error) return <div className="rounded-3xl border-2 border-dashed border-red-200 bg-red-50 p-8 text-center text-red-700">{error}</div>;
-  if (loading) return <div className="rounded-3xl border bg-white p-8 text-center text-slate-500">Analyse de l'archive…</div>;
+  if (loading) return <div className="card p-8 text-center text-slate-500">Analyse de l'archive…</div>;
 
   const totalSize = files.reduce((sum, f) => sum + (f.dir ? 0 : f.size), 0);
 
   return (
-    <div className="rounded-3xl border bg-white overflow-hidden">
+    <div className="card overflow-hidden">
       <div className="border-b bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-600">
         Contenu de l'archive — {files.length} élément{files.length > 1 ? 's' : ''}, {formatBytes(totalSize)}
       </div>
@@ -273,13 +273,33 @@ function TextPreview({ fileUrl }: { fileUrl: string }) {
   }, [fileUrl]);
 
   if (error) return <div className="rounded-3xl border-2 border-dashed border-red-200 bg-red-50 p-8 text-center text-red-700">{error}</div>;
-  if (loading) return <div className="rounded-3xl border bg-white p-8 text-center text-slate-500">Chargement…</div>;
+  if (loading) return <div className="card p-8 text-center text-slate-500">Chargement…</div>;
 
   return (
-    <pre className="max-h-[75vh] overflow-auto rounded-3xl border bg-white p-6 text-sm font-mono whitespace-pre-wrap break-words">
+    <pre className="max-h-[75vh] overflow-auto card p-6 text-sm font-mono whitespace-pre-wrap break-words">
       {text.slice(0, 200000) /* Limite à 200 Ko pour éviter de bloquer le navigateur */}
     </pre>
   );
+}
+
+// ═══════════════════════════════════════════════════════════════
+// HTML — Supabase Storage sert le HTML en texte brut : rendu via srcDoc, scripts désactivés
+// ═══════════════════════════════════════════════════════════════
+function HtmlPreview({ fileUrl, title }: { fileUrl: string; title: string }) {
+  const [html, setHtml] = useState<string | null>(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let cancelled = false;
+    fetch(fileUrl)
+      .then((r) => { if (!r.ok) throw new Error('Fichier introuvable'); return r.text(); })
+      .then((t) => { if (!cancelled) setHtml(t); })
+      .catch((e) => { if (!cancelled) setError(e.message); });
+    return () => { cancelled = true; };
+  }, [fileUrl]);
+
+  if (error) return <div className="rounded-3xl border-2 border-dashed border-red-200 bg-red-50 p-8 text-center text-red-700">{error}</div>;
+  if (html === null) return <div className="card p-8 text-center text-slate-500">Chargement…</div>;
+  return <iframe srcDoc={html} sandbox="" className="card h-[75vh] w-full" title={title} />;
 }
 
 function formatBytes(bytes: number) {

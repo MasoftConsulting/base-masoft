@@ -1,13 +1,14 @@
 import Fuse from 'fuse.js';
 import type { KbEntry, Solution } from './types';
 
-const norm = (s: string) =>
-  s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+export const norm = (s: string) =>
+  s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
 export interface SearchHit {
   entry: KbEntry;
   score: number;
   matchedTags: string[];
+  snippet: string;
 }
 
 export interface DiagnosticHit {
@@ -15,12 +16,45 @@ export interface DiagnosticHit {
   score: number;
 }
 
+type Indexed = KbEntry & { _hay: string };
+
 export function buildIndex(entries: KbEntry[]) {
-  const indexable = entries.map((e) => ({
+  const indexable: Indexed[] = entries.map((e) => ({
     ...e,
-    _hay: norm(`${e.title} ${e.description} ${e.content || ''} ${e.tags.join(' ')} ${e.folder} ${e.name}`),
+    _hay: norm(`${e.title} ${e.description} ${e.content} ${e.tags.join(' ')} ${e.folder} ${e.filename}`),
   }));
-  return { indexable };
+  const fuse = new Fuse(indexable, {
+    keys: [
+      { name: 'title', weight: 0.35 },
+      { name: 'description', weight: 0.2 },
+      { name: 'content', weight: 0.25 },
+      { name: 'tags', weight: 0.1 },
+      { name: 'folder', weight: 0.05 },
+      { name: 'filename', weight: 0.05 },
+    ],
+    threshold: 0.38,
+    ignoreLocation: true,
+    ignoreDiacritics: true,
+    includeScore: true,
+  });
+  return { indexable, fuse };
+}
+
+/** Extrait ~160 caractères autour du premier mot trouvé dans le contenu. */
+const clean = (s: string) => s.replace(/[\uE000-\uF8FF\uFFFD]/g, ' ').replace(/\s+/g, ' ');
+
+function makeSnippet(e: KbEntry, tokens: string[]): string {
+  const text = e.description || clean(e.content);
+  if (!text) return '';
+  if (tokens.length && e.content) {
+    const hay = norm(e.content);
+    const pos = Math.min(...tokens.map((t) => hay.indexOf(t)).filter((p) => p >= 0));
+    if (Number.isFinite(pos)) {
+      const start = Math.max(0, pos - 60);
+      return (start > 0 ? '…' : '') + clean(e.content.slice(start, start + 160)).trim() + '…';
+    }
+  }
+  return text.length > 160 ? text.slice(0, 160).trim() + '…' : text;
 }
 
 export function searchFiles(
@@ -29,44 +63,22 @@ export function searchFiles(
   filters: { folder?: string; kind?: string } = {},
 ): SearchHit[] {
   const query = norm(q);
-  const base = ctx.indexable.filter(
-    (e) =>
-      (!filters.folder || e.folder === filters.folder) &&
-      (!filters.kind || e.kind === filters.kind),
-  );
+  const keep = (e: KbEntry) =>
+    (!filters.folder || e.folder === filters.folder) && (!filters.kind || e.kind === filters.kind);
 
   if (!query) {
-    return base.map((e) => ({ entry: e, score: 0, matchedTags: [] }));
+    return ctx.indexable.filter(keep).map((e) => ({ entry: e, score: 0, matchedTags: [], snippet: makeSnippet(e, []) }));
   }
 
   const tokens = query.split(/\s+/).filter(Boolean);
-  
-  // Initialisation de Fuse.js avec la prise en compte du CONTENU (content)
-  const fuse = new Fuse(base, {
-    keys: [
-      { name: 'title', weight: 0.35 },
-      { name: 'description', weight: 0.2 },
-      { name: 'content', weight: 0.25 }, // 👈 La recherche dans le texte du PDF/Word
-      { name: 'tags', weight: 0.1 },
-      { name: 'folder', weight: 0.1 },
-      { name: 'name', weight: 0.05 },
-    ],
-    threshold: 0.38,
-    ignoreLocation: true,
-    ignoreDiacritics: true,
-    includeScore: true,
-  });
+  const hits = new Map<string, { entry: Indexed; score: number }>();
 
-  const hits = new Map<string, { entry: KbEntry; score: number }>();
-  
-  // Recherche floue classique
-  for (const r of fuse.search(query, { limit: 60 })) {
-    hits.set(r.item.id, { entry: r.item, score: r.score ?? 1 });
+  for (const r of ctx.fuse.search(query, { limit: 80 })) {
+    if (keep(r.item)) hits.set(r.item.id, { entry: r.item, score: r.score ?? 1 });
   }
-  
-  // Boost pour les correspondances exactes
-  for (const e of base) {
-    if (tokens.every((t) => (e as any)._hay.includes(t))) {
+  // Boost : tous les mots présents tels quels
+  for (const e of ctx.indexable) {
+    if (keep(e) && tokens.every((t) => e._hay.includes(t))) {
       const prev = hits.get(e.id);
       hits.set(e.id, { entry: e, score: Math.min(prev?.score ?? 1, 0.05) });
     }
@@ -77,6 +89,7 @@ export function searchFiles(
       entry,
       score,
       matchedTags: entry.tags.filter((t) => tokens.some((tok) => norm(t).includes(tok))),
+      snippet: makeSnippet(entry, tokens),
     }))
     .sort((a, b) => a.score - b.score || b.matchedTags.length - a.matchedTags.length);
 }
@@ -88,7 +101,7 @@ export function diagnose(q: string, solutions: Solution[]): DiagnosticHit[] {
 
   return solutions
     .map((s) => {
-      const hay = norm(`${s.symptom} ${s.keywords.join(' ')} ${s.category ?? ''}`);
+      const hay = norm(`${s.symptom} ${s.keywords.join(' ')} ${s.category} ${s.steps.join(' ')}`);
       let score = 0;
       for (const t of tokens) {
         if (hay.includes(t)) score += 2;

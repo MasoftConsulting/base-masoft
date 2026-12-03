@@ -1,15 +1,56 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
-  html, body { 
-    height: 100%; 
-    background-color: #F7F6F3; /* Le beige de MASC Stock */
-    color: #1A1A1A;
-    font-family: 'Inter', sans-serif;
-    -webkit-font-smoothing: antialiased;
+  html,
+  body {
+    min-height: 100%;
+    @apply bg-sand text-ink antialiased;
+  }
+  ::selection {
+    @apply bg-brand-100;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-3xl bg-white shadow-card;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium transition
+      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2
+      disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-brand-600 text-white hover:bg-brand-700;
+  }
+  .btn-dark {
+    @apply btn bg-ink text-white hover:bg-black;
+  }
+  .btn-ghost {
+    @apply btn bg-white text-slate-700 ring-1 ring-inset ring-slate-200 hover:bg-slate-50;
+  }
+  .btn-danger {
+    @apply btn bg-white text-red-600 ring-1 ring-inset ring-red-200 hover:bg-red-50;
+  }
+  .input {
+    @apply w-full rounded-xl border border-slate-200 bg-sand px-4 py-3 text-[15px] outline-none transition
+      placeholder:text-slate-400 focus:border-brand-500 focus:bg-white focus:ring-4 focus:ring-brand-500/10;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-semibold text-slate-700;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition;
+  }
+  .chip-on {
+    @apply chip bg-ink text-white;
+  }
+  .chip-off {
+    @apply chip bg-white text-slate-600 ring-1 ring-inset ring-slate-200/70 hover:bg-slate-50;
+  }
+  .eyebrow {
+    @apply text-[11px] font-bold uppercase tracking-wider text-slate-500;
   }
 }

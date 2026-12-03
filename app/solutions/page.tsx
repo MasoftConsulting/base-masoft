@@ -1,13 +1,21 @@
-import { loadKb, loadSolutions } from '@/lib/kb';
-import SolutionsClient from './client'; // On importe le fichier créé à l'étape 1
+import Link from 'next/link';
+import { loadEntries, loadSolutions } from '@/lib/kb';
+import { PageHeader } from '@/components/ui';
+import SolutionsClient from './client';
 
 export const dynamic = 'force-dynamic';
 
-export default function SolutionsPage() {
-  // On récupère les données sur le serveur
-  const entries = loadKb().entries;
-  const solutions = loadSolutions();
-  
-  // On les envoie à l'interface (le composant client)
-  return <SolutionsClient solutions={solutions} entries={entries} />;
+export default async function SolutionsPage() {
+  const [entries, solutions] = await Promise.all([loadEntries(), loadSolutions()]);
+  return (
+    <div className="space-y-8">
+      <PageHeader
+        eyebrow="Diagnostics"
+        title="Solutions"
+        subtitle="Symptôme, étapes de résolution et documents utiles."
+        actions={<Link href="/new" className="btn-dark">+ Nouvelle solution</Link>}
+      />
+      <SolutionsClient solutions={solutions} entries={entries} />
+    </div>
+  );
 }

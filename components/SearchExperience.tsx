@@ -1,73 +1,84 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { buildIndex, searchFiles, diagnose } from '@/lib/search';
 import type { KbEntry, Solution } from '@/lib/types';
 import FileCard from './FileCard';
 import SolutionCard from './SolutionCard';
+import { EmptyState } from './ui';
+
+const SUGGESTIONS = ['scan to mail', 'certificat', 'connexion', 'format papier', 'consommables', 'OAuth'];
 
 export default function SearchExperience({ entries, solutions }: { entries: KbEntry[]; solutions: Solution[] }) {
   const [q, setQ] = useState('');
-  const [folder, setFolder] = useState('');
-  const [activeTab, setActiveTab] = useState<'docs' | 'solutions'>('docs');
   const ctx = useMemo(() => buildIndex(entries), [entries]);
-
-  const folders = useMemo(() => [...new Set(entries.map((e) => e.folder))].sort(), [entries]);
-  
-  const fileResults = useMemo(
-    () => searchFiles(q, ctx, { folder: folder || undefined }).slice(0, 50),
-    [q, ctx, folder]
-  );
+  const fileResults = useMemo(() => (q.trim() ? searchFiles(q, ctx).slice(0, 30) : []), [q, ctx]);
   const solResults = useMemo(() => diagnose(q, solutions), [q, solutions]);
-
-  const showSolutions = activeTab === 'solutions' && q;
+  const hasQuery = q.trim().length > 0;
 
   return (
     <div className="space-y-6">
-      <div className="rounded-3xl bg-white p-2 shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
+      <div className="card flex items-center gap-3 p-2 pl-5 focus-within:ring-4 focus-within:ring-brand-500/10">
+        <svg aria-hidden className="h-5 w-5 shrink-0 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <path strokeLinecap="round" d="m21 21-4.3-4.3M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" />
+        </svg>
         <input
+          autoFocus
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Rechercher un symptôme, un document, un mot-clé..."
-          className="w-full rounded-2xl bg-transparent px-4 py-4 text-lg outline-none placeholder:text-slate-300"
+          placeholder="Décrivez le problème ou cherchez un document…"
+          className="w-full bg-transparent py-3 text-lg outline-none placeholder:text-slate-300"
+          aria-label="Rechercher"
         />
+        {hasQuery && (
+          <button onClick={() => setQ('')} className="rounded-full px-3 py-2 text-sm text-slate-400 hover:bg-sand hover:text-slate-700">
+            Effacer
+          </button>
+        )}
       </div>
 
-      {/* Onglets Documents / Solutions */}
-      {q && (
-        <div className="flex gap-2">
-          <button onClick={() => setActiveTab('docs')} className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${activeTab === 'docs' ? 'bg-[#1A1A1A] text-white' : 'bg-white text-slate-600'}`}>
-            📄 Documents ({fileResults.length})
-          </button>
-          <button onClick={() => setActiveTab('solutions')} className={`rounded-full px-4 py-1.5 text-sm font-medium transition ${activeTab === 'solutions' ? 'bg-[#1A1A1A] text-white' : 'bg-white text-slate-600'}`}>
-            🩺 Solutions ({solResults.length})
-          </button>
-        </div>
-      )}
-
-      {/* Filtres par dossier (seulement si on cherche des docs) */}
-      {!showSolutions && (
-        <div className="flex flex-wrap gap-2">
-          <button onClick={() => setFolder('')} className={`rounded-full px-4 py-2 text-sm font-medium transition ${!folder ? 'bg-slate-200 text-black' : 'bg-white text-slate-500'}`}>Tous</button>
-          {folders.map(f => (
-            <button key={f} onClick={() => setFolder(f)} className={`rounded-full px-4 py-2 text-sm font-medium transition ${folder === f ? 'bg-slate-200 text-black' : 'bg-white text-slate-500'}`}>
-              {f}
-            </button>
+      {!hasQuery && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-slate-400">Essayez :</span>
+          {SUGGESTIONS.map((s) => (
+            <button key={s} onClick={() => setQ(s)} className="chip-off py-1">{s}</button>
           ))}
         </div>
       )}
 
-      <div className="space-y-4">
-        {showSolutions ? (
-          solResults.map((r) => <SolutionCard key={r.solution.id} solution={r.solution} entries={entries} />)
-        ) : (
-          <div className="bg-white rounded-3xl p-4 shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
-            {fileResults.map((r) => <FileCard key={r.entry.id} entry={r.entry} matchedTags={r.matchedTags} />)}
-            {fileResults.length === 0 && <p className="text-center text-slate-500 p-8">Aucun document trouvé.</p>}
-          </div>
-        )}
-      </div>
+      {hasQuery && (
+        <div className="grid gap-8 lg:grid-cols-5">
+          <section className="space-y-3 lg:col-span-2">
+            <h3 className="eyebrow">Solutions · {solResults.length}</h3>
+            {solResults.length ? (
+              solResults.slice(0, 3).map((r) => <SolutionCard key={r.solution.id} solution={r.solution} entries={entries} compact />)
+            ) : (
+              <EmptyState title="Aucune solution pour ce problème">
+                <Link href="/new" className="font-medium text-brand-600 hover:underline">Documenter la solution</Link> une fois trouvée.
+              </EmptyState>
+            )}
+            {solResults.length > 3 && (
+              <Link href="/solutions" className="block text-center text-sm font-medium text-brand-600 hover:underline">
+                Voir tous les diagnostics
+              </Link>
+            )}
+          </section>
+
+          <section className="space-y-3 lg:col-span-3">
+            <h3 className="eyebrow">Documents · {fileResults.length}</h3>
+            {fileResults.length ? (
+              <div className="card p-2">
+                {fileResults.map((r) => (
+                  <FileCard key={r.entry.id} entry={r.entry} matchedTags={r.matchedTags} snippet={r.snippet} />
+                ))}
+              </div>
+            ) : (
+              <EmptyState title="Aucun document trouvé">Essayez un autre mot-clé.</EmptyState>
+            )}
+          </section>
+        </div>
+      )}
     </div>
   );
 }

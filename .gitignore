@@ -1,4 +1,9 @@
 node_modules
 .next
-.env.local
+.env*.local
+*.tsbuildinfo
+
+# Ancienne base locale (remplacée par Supabase)
 data/kb.json
+data/articles.json
+data/custom/

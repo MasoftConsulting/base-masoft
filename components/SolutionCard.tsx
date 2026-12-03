@@ -1,31 +1,51 @@
 import Link from 'next/link';
 import type { Solution, KbEntry } from '@/lib/types';
+import { KindBadge } from './ui';
 
-export default function SolutionCard({ solution, entries }: { solution: Solution; entries: KbEntry[] }) {
-  const files = entries.filter((e) => solution.files.includes(e.relativePath));
+export default function SolutionCard({ solution, entries, compact = false }: {
+  solution: Solution; entries: KbEntry[]; compact?: boolean;
+}) {
+  const byId = new Map(entries.map((e) => [e.id, e]));
+  const files = solution.documentIds.map((id) => byId.get(id)).filter((e): e is KbEntry => !!e);
+
   return (
-    <div className="rounded-3xl bg-white p-6 shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
-      <div className="flex items-center gap-2 mb-3">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-600">Solution</span>
-        {solution.source === 'user' && (
-          <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-600">À MOI</span>
-        )}
+    <article className="card flex flex-col p-6">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-emerald-700">
+            {solution.category}
+          </span>
+          {solution.source === 'user' && (
+            <span className="rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-brand-700">Équipe</span>
+          )}
+        </div>
+        <Link href={`/solutions/${solution.id}/modifier`} className="rounded-full px-3 py-1 text-xs font-medium text-slate-400 hover:bg-sand hover:text-slate-700">
+          Modifier
+        </Link>
       </div>
-      <h3 className="text-xl font-bold text-[#1A1A1A]">{solution.symptom}</h3>
-      <ol className="mt-4 space-y-2 text-sm text-slate-600 list-decimal pl-4">
+
+      <h3 className="text-lg font-bold leading-snug text-ink">{solution.symptom}</h3>
+
+      <ol className={`mt-4 space-y-2.5 text-sm text-slate-600 ${compact ? 'line-clamp-4' : ''}`}>
         {solution.steps.map((s, i) => (
-          <li key={i} className="pl-1">{s}</li>
+          <li key={i} className="flex gap-3">
+            <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-sand text-[11px] font-bold text-slate-500">{i + 1}</span>
+            <span className="pt-px">{s}</span>
+          </li>
         ))}
       </ol>
+
+      <div className="flex-1" />
       {files.length > 0 && (
-        <div className="mt-6 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+        <div className="mt-6 flex flex-col gap-1 border-t border-slate-100 pt-4">
           {files.map((f) => (
-            <Link key={f.id} href={`/f/${f.id}`} className="rounded-full bg-[#F7F6F3] px-4 py-1.5 text-sm font-medium text-[#1A1A1A] hover:bg-slate-200">
-              📄 {f.title}
+            <Link key={f.id} href={`/f/${f.id}`} className="flex items-center gap-2 rounded-xl px-2 py-1.5 text-sm hover:bg-sand">
+              <KindBadge kind={f.kind} />
+              <span className="truncate font-medium">{f.title}</span>
             </Link>
           ))}
         </div>
       )}
-    </div>
+    </article>
   );
 }

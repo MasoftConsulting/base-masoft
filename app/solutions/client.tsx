@@ -1,59 +1,47 @@
 'use client';
-import { useState, useMemo } from 'react';
-import Link from 'next/link';
+import { useMemo, useState } from 'react';
 import SolutionCard from '@/components/SolutionCard';
+import { EmptyState } from '@/components/ui';
+import { diagnose } from '@/lib/search';
 import type { Solution, KbEntry } from '@/lib/types';
 
-export default function SolutionsClient({ solutions, entries }: { solutions: Solution[], entries: KbEntry[] }) {
-  // Par défaut, on affiche la catégorie "Toutes"
-  const [selectedCat, setSelectedCat] = useState<string>('Toutes');
+export default function SolutionsClient({ solutions, entries }: { solutions: Solution[]; entries: KbEntry[] }) {
+  const [cat, setCat] = useState('');
+  const [q, setQ] = useState('');
 
-  // On récupère toutes les catégories existantes (Divers, Scan, Sécurité...)
-  const categories = useMemo(() => ['Toutes', ...new Set(solutions.map(s => s.category ?? 'Divers'))], [solutions]);
+  const counts = useMemo(
+    () => solutions.reduce<Record<string, number>>((a, s) => ((a[s.category] = (a[s.category] ?? 0) + 1), a), {}),
+    [solutions],
+  );
 
-  // On filtre les solutions selon le bouton cliqué
-  const filtered = solutions.filter(s => selectedCat === 'Toutes' || (s.category ?? 'Divers') === selectedCat);
+  const filtered = useMemo(() => {
+    const base = q.trim() ? diagnose(q, solutions).map((r) => r.solution) : solutions;
+    return base.filter((s) => !cat || s.category === cat);
+  }, [q, cat, solutions]);
 
   return (
-    <div className="space-y-8">
-      <header className="flex items-center justify-between">
-        <div className="space-y-2">
-          <h1 className="text-4xl font-bold tracking-tight">🩺 Diagnostics</h1>
-          <p className="text-slate-500">Solutions étape par étape pour résoudre les problèmes.</p>
-        </div>
-        <Link href="/new" className="rounded-full bg-[#1A1A1A] px-6 py-3 text-sm font-medium text-white hover:bg-slate-800 transition">
-          ➕ Créer une solution
-        </Link>
-      </header>
-
-      {/* LES BOUTONS DE FILTRE */}
-      <div className="flex flex-wrap gap-2">
-        {categories.map(cat => (
-          <button
-            key={cat}
-            onClick={() => setSelectedCat(cat)}
-            className={`rounded-full px-4 py-2 text-sm font-medium transition ${
-              selectedCat === cat 
-                ? 'bg-[#1A1A1A] text-white' // Bouton actif (noir)
-                : 'bg-white text-slate-600 hover:bg-slate-100' // Boutons inactifs (blancs)
-            }`}
-          >
-            {cat}
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Décrire le symptôme…" className="input bg-white lg:max-w-sm" />
+        <div className="flex flex-wrap gap-2">
+          <button onClick={() => setCat('')} className={!cat ? 'chip-on' : 'chip-off'}>
+            Toutes <span className="opacity-60">{solutions.length}</span>
           </button>
-        ))}
+          {Object.entries(counts).sort(([a], [b]) => a.localeCompare(b)).map(([c, n]) => (
+            <button key={c} onClick={() => setCat(c)} className={cat === c ? 'chip-on' : 'chip-off'}>
+              {c} <span className="opacity-60">{n}</span>
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* LA LISTE DES DIAGNOSTICS FILTRÉS */}
-      <div className="grid gap-4 md:grid-cols-2">
-        {filtered.map(s => (
-          <SolutionCard key={s.id} solution={s} entries={entries} />
-        ))}
-        {filtered.length === 0 && (
-          <p className="col-span-2 text-slate-500 bg-white p-8 rounded-3xl text-center">
-            Aucun diagnostic dans cette catégorie pour l'instant.
-          </p>
-        )}
-      </div>
+      {filtered.length ? (
+        <div className="grid gap-4 md:grid-cols-2">
+          {filtered.map((s) => <SolutionCard key={s.id} solution={s} entries={entries} />)}
+        </div>
+      ) : (
+        <EmptyState title="Aucun diagnostic">Aucune solution ne correspond à ces critères.</EmptyState>
+      )}
     </div>
   );
 }

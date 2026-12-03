@@ -1,66 +1,61 @@
 import Link from 'next/link';
-import { loadKb, loadSolutions } from '@/lib/kb';
+import { loadEntries, loadSolutions } from '@/lib/kb';
 import SearchExperience from '@/components/SearchExperience';
+import FileCard from '@/components/FileCard';
 
 export const dynamic = 'force-dynamic';
 
-export default function HomePage() {
-  const kb = loadKb();
-  const solutions = loadSolutions();
-  
-  const stats = {
-    docs: kb.entries.filter((e) => e.kind !== 'folder').length,
-    folders: [...new Set(kb.entries.map((e) => e.folder))].length,
-    sols: solutions.length,
-    described: kb.entries.filter((e) => e.description).length,
-  };
+export default async function HomePage() {
+  const [entries, solutions] = await Promise.all([loadEntries(), loadSolutions()]);
+
+  const stats = [
+    { label: 'Documents', value: entries.length, hint: 'Parcourir', href: '/browse' },
+    { label: 'Dossiers', value: new Set(entries.map((e) => e.folder)).size, hint: 'Catégories', href: '/browse' },
+    { label: 'Diagnostics', value: solutions.length, hint: 'Solutions actives', href: '/solutions' },
+    {
+      label: 'Fiches décrites',
+      value: `${entries.filter((e) => e.description).length}/${entries.length}`,
+      hint: 'À enrichir',
+      href: '/browse?vue=sans-description',
+    },
+  ];
+
+  const recents = [...entries].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5);
 
   return (
-    <div className="space-y-10">
-      <header className="space-y-4">
-        <div className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-600 shadow-sm">
-          <span className="h-2 w-2 rounded-full bg-blue-500"></span>
-          Tableau de bord
-        </div>
-        
-        <h1 className="text-6xl font-bold tracking-tight text-[#1A1A1A]">
-          Base de<br />
-          <span className="text-[#8C8C8C]">connaissance</span>
+    <div className="space-y-12">
+      <header className="space-y-4 pt-2">
+        <h1 className="text-4xl font-bold tracking-tight sm:text-6xl">
+          Base de <span className="text-muted">connaissance</span>
         </h1>
-        
-        <p className="text-slate-500 text-lg">
-          Vous avez {stats.docs} documents et {stats.sols} solutions à portée de main.
+        <p className="text-lg text-slate-500">
+          {entries.length} documents et {solutions.length} solutions, à portée de main.
         </p>
       </header>
 
-      {/* Cartes de stats cliquables */}
-      <div className="grid grid-cols-4 gap-4">
-        <Link href="/browse" className="rounded-3xl bg-white p-6 shadow-[0_2px_10px_rgba(0,0,0,0.02)] hover:shadow-md transition">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Documents</div>
-          <div className="mt-2 text-4xl font-bold text-[#1A1A1A]">{stats.docs}</div>
-          <div className="mt-1 text-xs text-slate-400">Cliquez pour parcourir</div>
-        </Link>
-        <Link href="/browse" className="rounded-3xl bg-white p-6 shadow-[0_2px_10px_rgba(0,0,0,0.02)] hover:shadow-md transition">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Dossiers</div>
-          <div className="mt-2 text-4xl font-bold text-[#1A1A1A]">{stats.folders}</div>
-          <div className="mt-1 text-xs text-slate-400">Catégories</div>
-        </Link>
-        <Link href="/solutions" className="rounded-3xl bg-white p-6 shadow-[0_2px_10px_rgba(0,0,0,0.02)] hover:shadow-md transition">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Diagnostics</div>
-          <div className="mt-2 text-4xl font-bold text-[#1A1A1A]">{stats.sols}</div>
-          <div className="mt-1 text-xs text-slate-400">Solutions actives</div>
-        </Link>
-        <div className="rounded-3xl bg-white p-6 shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Décrits</div>
-          <div className="mt-2 text-4xl font-bold text-[#1A1A1A]">{stats.described}/{stats.docs}</div>
-          <div className="mt-1 text-xs text-slate-400">Fiches enrichies</div>
-        </div>
+      <SearchExperience entries={entries} solutions={solutions} />
+
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {stats.map((s) => (
+          <Link key={s.label} href={s.href} className="card group p-5 transition hover:shadow-lift sm:p-6">
+            <div className="eyebrow">{s.label}</div>
+            <div className="mt-2 text-3xl font-bold sm:text-4xl">{s.value}</div>
+            <div className="mt-1 text-xs text-slate-400 group-hover:text-brand-600">{s.hint} →</div>
+          </Link>
+        ))}
       </div>
 
-      <div className="mt-8">
-        <h2 className="text-xl font-bold mb-4">Recherche rapide</h2>
-        <SearchExperience entries={kb.entries} solutions={solutions} />
-      </div>
+      {recents.length > 0 && (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-bold">Ajouts récents</h2>
+            <Link href="/browse" className="text-sm font-medium text-brand-600 hover:underline">Tout voir</Link>
+          </div>
+          <div className="card p-2">
+            {recents.map((e) => <FileCard key={e.id} entry={e} />)}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
