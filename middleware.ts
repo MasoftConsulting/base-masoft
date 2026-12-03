@@ -5,6 +5,17 @@ import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/supabase/config';
 const PUBLIC = ['/login'];
 
 export async function middleware(request: NextRequest) {
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+    const missing = [!SUPABASE_URL && 'NEXT_PUBLIC_SUPABASE_URL', !SUPABASE_ANON_KEY && 'NEXT_PUBLIC_SUPABASE_ANON_KEY']
+      .filter(Boolean)
+      .join(', ');
+    return new NextResponse(
+      `Configuration incomplète : variable(s) d'environnement manquante(s) : ${missing}.\n` +
+        `Ajoutez-les dans les réglages du projet (Vercel > Settings > Environment Variables), puis redéployez.`,
+      { status: 500, headers: { 'content-type': 'text/plain; charset=utf-8' } },
+    );
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
