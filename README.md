@@ -17,7 +17,9 @@ cp .env.example .env.local   # puis renseigner les valeurs
 npm run dev                  # http://localhost:3000
 ```
 
-Les comptes utilisateurs se créent dans le dashboard Supabase : **Authentication > Users > Add user**. Il n'y a pas d'inscription publique.
+Il n'y a pas d'inscription publique. Un **administrateur** crée les comptes depuis l'appli (menu du compte > **Utilisateurs**) : un mot de passe temporaire est généré, à transmettre à la personne, qui le change ensuite dans **Mon compte**. Le premier administrateur est créé par la migration `0002_profils.sql` (tous les comptes existants à ce moment deviennent admin).
+
+« Mot de passe oublié » envoie un lien par email : ajouter `https://<domaine>/**` et `http://localhost:3000/**` dans Supabase > Authentication > URL Configuration > *Redirect URLs*.
 
 ## Variables d'environnement
 
@@ -25,13 +27,13 @@ Les comptes utilisateurs se créent dans le dashboard Supabase : **Authenticatio
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | URL du projet Supabase |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Clé publique (anon / publishable) |
-| `SUPABASE_SERVICE_ROLE_KEY` | Clé secrète : script d'import uniquement |
+| `SUPABASE_SERVICE_ROLE_KEY` | Clé secrète, serveur uniquement : page Utilisateurs et script d'import |
 | `SUPABASE_DB_URL` | Chaîne Postgres (Session pooler) : migrations uniquement |
 | `KB_ROOT` | Dossier local des fichiers d'origine : import initial uniquement |
 
 ## Base de données
 
-Les migrations SQL sont dans [`supabase/migrations/`](supabase/migrations/) :
+Les migrations SQL sont dans [`supabase/migrations/`](supabase/migrations/). Les coller dans le **SQL Editor** de Supabase, ou, si `SUPABASE_DB_URL` est renseignée :
 
 ```bash
 npm run db:migrate   # applique les migrations non encore jouées
@@ -45,6 +47,7 @@ npm run db:migrate   # applique les migrations non encore jouées
 | `solutions` | Diagnostic : symptôme, catégorie, mots-clés, étapes |
 | `solution_documents` | Documents liés à une solution |
 | `categories` | Catégories de diagnostics |
+| `profils` | Nom et rôle (`admin` / `membre`) de chaque utilisateur |
 
 Toutes les tables sont protégées par RLS : seuls les utilisateurs connectés y ont accès.
 

@@ -1,6 +1,6 @@
 import './globals.css';
 import { Inter } from 'next/font/google';
-import { createClient } from '@/lib/supabase/server';
+import { getSession } from '@/lib/auth';
 import Nav from '@/components/Nav';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
@@ -11,16 +11,15 @@ export const metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
-  const user = data.user;
+  const session = await getSession();
+  const user = session?.user;
 
   return (
     <html lang="fr" className={inter.variable}>
       <body className="min-h-screen pb-16 font-sans">
         {user && (
           <div className="px-3 sm:px-6">
-            <Nav email={user.email ?? ''} />
+            <Nav email={session.profil.email} nom={session.profil.nom} admin={session.profil.role === 'admin'} />
           </div>
         )}
         <main className={`mx-auto max-w-6xl px-4 sm:px-6 ${user ? 'mt-10' : ''}`}>{children}</main>

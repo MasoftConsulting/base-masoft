@@ -11,7 +11,7 @@ const LINKS = [
   { href: '/solutions', label: 'Diagnostics' },
 ];
 
-export default function Nav({ email }: { email: string }) {
+export default function Nav({ email, nom, admin }: { email: string; nom: string; admin: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -60,13 +60,24 @@ export default function Nav({ email }: { email: string }) {
             aria-label="Mon compte"
             aria-expanded={open}
           >
-            {email.slice(0, 1)}
+            {(nom || email).slice(0, 1)}
           </button>
           {open && (
             <>
               <button className="fixed inset-0 cursor-default" aria-hidden tabIndex={-1} onClick={() => setOpen(false)} />
               <div className="absolute right-0 mt-2 w-64 rounded-2xl bg-white p-2 shadow-lift ring-1 ring-black/5">
-                <div className="truncate px-3 py-2 text-xs text-slate-500">{email}</div>
+                <div className="border-b border-slate-100 px-3 pb-2.5 pt-1.5">
+                  <div className="truncate text-sm font-semibold text-ink">{nom || email.split('@')[0]}</div>
+                  <div className="truncate text-xs text-slate-500">{email}</div>
+                </div>
+                <Link href="/compte" onClick={() => setOpen(false)} className="mt-1 block rounded-xl px-3 py-2 text-sm hover:bg-slate-50">
+                  Mon compte
+                </Link>
+                {admin && (
+                  <Link href="/admin/utilisateurs" onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2 text-sm hover:bg-slate-50">
+                    Utilisateurs
+                  </Link>
+                )}
                 <Link href="/upload" onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2 text-sm hover:bg-slate-50 md:hidden">
                   Ajouter un document
                 </Link>

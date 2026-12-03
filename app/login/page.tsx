@@ -1,6 +1,7 @@
 'use client';
 import { Suspense, useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 
@@ -29,11 +30,14 @@ const FEATURES = [
 
 function LoginForm() {
   const router = useRouter();
-  const next = useSearchParams().get('next');
+  const params = useSearchParams();
+  const next = params.get('next');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [show, setShow] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(
+    params.get('erreur') === 'lien' ? 'Ce lien a expiré ou a déjà été utilisé. Refaites une demande de mot de passe oublié.' : '',
+  );
   const [loading, setLoading] = useState(false);
 
   async function submit(e: React.FormEvent) {
@@ -86,7 +90,10 @@ function LoginForm() {
         </div>
 
         <div>
-          <label className="label" htmlFor="password">Mot de passe</label>
+          <div className="mb-1.5 flex items-baseline justify-between">
+            <label className="label mb-0" htmlFor="password">Mot de passe</label>
+            <Link href="/mot-de-passe-oublie" className="text-sm font-medium text-brand-600 hover:underline">Mot de passe oublié ?</Link>
+          </div>
           <div className="relative">
             <svg aria-hidden className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
               <rect x="4.5" y="10.5" width="15" height="10" rx="2.5" />
@@ -125,7 +132,7 @@ function LoginForm() {
       </button>
 
       <p className="text-center text-sm text-slate-400">
-        Mot de passe oublié ou pas encore de compte ?<br />Contactez votre administrateur MASOFT.
+        Pas encore de compte ?<br />Contactez votre administrateur MASOFT.
       </p>
     </form>
   );
