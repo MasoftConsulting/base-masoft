@@ -80,7 +80,7 @@ function LoginForm() {
               <path strokeLinecap="round" d="m4 7 8 6 8-6" />
             </svg>
             <input id="email" type="email" autoComplete="email" autoFocus required value={email}
-              onChange={(e) => setEmail(e.target.value)} placeholder="prenom.nom@masoft-consulting.com"
+              onChange={(e) => setEmail(e.target.value)} placeholder="Votre adresse email"
               className="input bg-white pl-11" />
           </div>
         </div>
@@ -170,7 +170,7 @@ export default function LoginPage() {
           </ul>
         </div>
 
-        <p className="relative text-xs text-brand-100/60">© {new Date().getFullYear()} MASOFT Consulting · Data Insight</p>
+        <div aria-hidden />
       </aside>
 
       {/* Formulaire */}
@@ -178,7 +178,7 @@ export default function LoginPage() {
         <Suspense>
           <LoginForm />
         </Suspense>
-        <p className="mt-10 text-xs text-slate-400 lg:hidden">© {new Date().getFullYear()} MASOFT Consulting · Data Insight</p>
+        <p className="mt-8 text-xs text-slate-400">© {new Date().getFullYear()} MASOFT Consulting · Data Insight</p>
       </section>
     </div>
   );
