@@ -1,5 +1,5 @@
 'use client';
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -39,6 +39,19 @@ function LoginForm() {
     params.get('erreur') === 'lien' ? 'Ce lien a expiré ou a déjà été utilisé. Refaites une demande de mot de passe oublié.' : '',
   );
   const [loading, setLoading] = useState(false);
+
+  // Erreurs renvoyées par Supabase dans le fragment d'URL (#error=…&error_code=otp_expired)
+  useEffect(() => {
+    if (!location.hash.includes('error')) return;
+    const h = new URLSearchParams(location.hash.slice(1));
+    const code = h.get('error_code');
+    setError(
+      code === 'otp_expired'
+        ? 'Ce lien a expiré ou a déjà été utilisé. Refaites une demande de mot de passe oublié et ouvrez le lien une seule fois.'
+        : h.get('error_description') ?? 'Le lien n’est pas valide.',
+    );
+    history.replaceState(null, '', location.pathname + location.search);
+  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
