@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/lib/supabase/config';
 
-const PUBLIC = ['/login', '/mot-de-passe-oublie', '/auth/callback'];
+const PUBLIC = ['/login'];
 
 export async function middleware(request: NextRequest) {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {

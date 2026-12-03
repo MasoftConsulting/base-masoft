@@ -17,9 +17,7 @@ cp .env.example .env.local   # puis renseigner les valeurs
 npm run dev                  # http://localhost:3000
 ```
 
-Il n'y a pas d'inscription publique. Un **administrateur** crée les comptes depuis l'appli (menu du compte > **Utilisateurs**) : un mot de passe temporaire est généré, à transmettre à la personne, qui le change ensuite dans **Mon compte**. Le premier administrateur est créé par la migration `0002_profils.sql` (tous les comptes existants à ce moment deviennent admin).
-
-« Mot de passe oublié » envoie un lien par email : ajouter `https://<domaine>/**` et `http://localhost:3000/**` dans Supabase > Authentication > URL Configuration > *Redirect URLs*.
+Il n'y a pas d'inscription publique. Un **administrateur** crée les comptes depuis l'appli (menu du compte > **Utilisateurs**) : un mot de passe temporaire est généré, à transmettre à la personne, qui le change ensuite dans **Mon compte**. Le premier administrateur est créé par la migration `0002_profils.sql` (tous les comptes existants à ce moment deviennent admin). En cas d'oubli, un administrateur génère un nouveau mot de passe temporaire depuis la page Utilisateurs.
 
 ## Variables d'environnement
 
