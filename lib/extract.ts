@@ -12,8 +12,7 @@ const KIND_BY_EXT: Record<string, FileKind> = {
 
 export const kindFromExt = (ext: string): FileKind => KIND_BY_EXT[ext.toLowerCase()] ?? 'unknown';
 
-export const extOf = (filename: string) =>
-  (/\.([a-z0-9]{1,5})$/i.exec(filename)?.[1] ?? '').toLowerCase();
+export { extOf } from './file-ext';
 
 // Les puces de polices symboles (Wingdings…) sortent en caractères à usage privé : on les retire.
 const squash = (s: string) =>

@@ -13,6 +13,25 @@ export interface KbEntry {
   description: string;
   tags: string[];
   content: string;
+  /** Numéro de la version courante du fichier (1 = fichier d'origine). */
+  version: number;
+  /** Date à laquelle le fichier courant a été mis en ligne. */
+  fileUpdatedAt: string;
+  versionNote: string;
+}
+
+/** Ancienne version d'un fichier (table basedeconnaissance.document_versions). */
+export interface DocVersion {
+  id: string;
+  numero: number;
+  filename: string;
+  kind: FileKind;
+  size: number | null;
+  note: string;
+  onlineAt: string;
+  onlineBy: string;
+  archivedAt: string;
+  archivedBy: string;
 }
 
 /** Une solution de diagnostic (table basedeconnaissance.solutions). */

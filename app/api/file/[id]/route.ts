@@ -8,14 +8,19 @@ export const dynamic = 'force-dynamic';
 export const GET = handler(async (req: Request, { params }: { params: Promise<{ id: string }> }) => {
   const { id } = await params;
   const { supabase } = await requireUser();
-  const { data: doc } = await supabase
-    .from('documents')
-    .select('storage_path, nom_fichier')
-    .eq('id', id)
-    .maybeSingle();
+  const qs = new URL(req.url).searchParams;
+  const versionId = qs.get('version');
+  const { data: doc } = versionId
+    ? await supabase
+        .from('document_versions')
+        .select('storage_path, nom_fichier')
+        .eq('id', versionId)
+        .eq('document_id', id)
+        .maybeSingle()
+    : await supabase.from('documents').select('storage_path, nom_fichier').eq('id', id).maybeSingle();
   if (!doc) return new Response('Introuvable', { status: 404 });
 
-  const download = new URL(req.url).searchParams.get('download') === '1';
+  const download = qs.get('download') === '1';
   const { data, error } = await supabase.storage
     .from(BUCKET)
     .createSignedUrl(doc.storage_path, 3600, download ? { download: doc.nom_fichier } : undefined);

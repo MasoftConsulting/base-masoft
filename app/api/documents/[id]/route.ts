@@ -33,8 +33,11 @@ export const DELETE = handler(async (_: Request, { params }: Ctx) => {
   const { data: doc } = await supabase.from('documents').select('storage_path').eq('id', id).maybeSingle();
   if (!doc) return new Response('Introuvable', { status: 404 });
 
+  const { data: anciennes } = await supabase.from('document_versions').select('storage_path').eq('document_id', id);
+
   const { error } = await supabase.from('documents').delete().eq('id', id);
   if (error) return bad(error.message, 500);
-  await supabase.storage.from(BUCKET).remove([doc.storage_path]);
+  const chemins = [...new Set([doc.storage_path, ...(anciennes ?? []).map((v) => v.storage_path)])];
+  await supabase.storage.from(BUCKET).remove(chemins);
   return new Response(null, { status: 204 });
 });

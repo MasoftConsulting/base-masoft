@@ -4,7 +4,7 @@ import { BUCKET } from '@/lib/supabase/config';
 import { handler, bad } from '@/lib/api';
 import { cleanTitle, extOf, extractContent, inferTags, kindFromExt } from '@/lib/extract';
 import { mimeFromExt } from '@/lib/mime';
-import { toEntry } from '@/lib/kb';
+import { DOC_COLS, toEntry } from '@/lib/kb';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -52,7 +52,7 @@ export const POST = handler(async (req: Request) => {
       contenu,
       source: 'upload',
     })
-    .select('id, titre, nom_fichier, extension, type, dossier, storage_path, created_at, description, tags, contenu')
+    .select(DOC_COLS)
     .single();
   if (error) {
     await supabase.storage.from(BUCKET).remove([b.storagePath]);
