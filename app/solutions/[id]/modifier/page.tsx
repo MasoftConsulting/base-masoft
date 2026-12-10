@@ -1,12 +1,12 @@
 import { notFound } from 'next/navigation';
-import { getSolution, loadCategories, loadEntries } from '@/lib/kb';
+import { getSolution, loadCategories, loadEntries, loadSolutions } from '@/lib/kb';
 import SolutionForm from '@/components/SolutionForm';
 
 export const dynamic = 'force-dynamic';
 
 export default async function EditSolutionPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [solution, entries, categories] = await Promise.all([getSolution(id), loadEntries(), loadCategories()]);
+  const [solution, entries, categories, solutions] = await Promise.all([getSolution(id), loadEntries(), loadCategories(), loadSolutions()]);
   if (!solution) notFound();
-  return <SolutionForm entries={entries} categories={categories} solution={solution} />;
+  return <SolutionForm entries={entries} categories={categories} solutions={solutions} solution={solution} />;
 }

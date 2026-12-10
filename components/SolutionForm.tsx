@@ -1,14 +1,15 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import BackButton from './BackButton';
 import { KindBadge } from './ui';
 import { buildIndex, searchFiles } from '@/lib/search';
 import { uploadDocument } from '@/lib/upload-client';
+import { proposerCategorieEtMotsCles } from '@/lib/suggest-solution';
 import type { KbEntry, Solution } from '@/lib/types';
 
-export default function SolutionForm({ entries, categories, solution }: {
-  entries: KbEntry[]; categories: string[]; solution?: Solution;
+export default function SolutionForm({ entries, categories, solutions, solution }: {
+  entries: KbEntry[]; categories: string[]; solutions: Solution[]; solution?: Solution;
 }) {
   const router = useRouter();
   const editing = !!solution;
@@ -21,6 +22,22 @@ export default function SolutionForm({ entries, categories, solution }: {
     return (solution?.documentIds ?? []).map((id) => byId.get(id)).filter((e): e is KbEntry => !!e);
   });
   const [pick, setPick] = useState('');
+  // Catégorie et mots-clés proposés automatiquement tant qu'on ne les a pas modifiés à la main
+  // (en modification d'une solution existante, on garde ce qui est enregistré).
+  const [autoCategorie, setAutoCategorie] = useState(!editing);
+  const [autoMotsCles, setAutoMotsCles] = useState(!editing);
+  const autres = useMemo(() => solutions.filter((s) => s.id !== solution?.id), [solutions, solution?.id]);
+
+  useEffect(() => {
+    if (!autoCategorie && !autoMotsCles) return;
+    const t = setTimeout(() => {
+      if (!symptom.trim() && !steps.some((x) => x.trim())) return;
+      const p = proposerCategorieEtMotsCles({ symptom, steps, docs }, { solutions: autres, categories });
+      if (autoCategorie) setCategory(p.category);
+      if (autoMotsCles) setKeywords(p.keywords.join(', '));
+    }, 250);
+    return () => clearTimeout(t);
+  }, [symptom, steps, docs, autoCategorie, autoMotsCles, autres, categories]);
   const [busy, setBusy] = useState<'' | 'upload' | 'save' | 'delete'>('');
   const [error, setError] = useState('');
 
@@ -111,13 +128,17 @@ export default function SolutionForm({ entries, categories, solution }: {
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="label" htmlFor="category">Catégorie</label>
-            <select id="category" value={category} onChange={(e) => setCategory(e.target.value)} className="input">
+            <select id="category" value={category} onChange={(e) => { setCategory(e.target.value); setAutoCategorie(false); }} className="input">
               {[...new Set([...categories, category])].map((c) => <option key={c}>{c}</option>)}
             </select>
+            <AutoHint auto={autoCategorie} actif={!!symptom.trim()} onAuto={() => setAutoCategorie(true)} />
           </div>
           <div>
             <label className="label" htmlFor="keywords">Mots-clés</label>
-            <input id="keywords" value={keywords} onChange={(e) => setKeywords(e.target.value)} placeholder="scan, mail, smtp" className="input" />
+            <input id="keywords" value={keywords}
+              onChange={(e) => { setKeywords(e.target.value); setAutoMotsCles(!e.target.value.trim()); }}
+              placeholder="scan, mail, smtp" className="input" />
+            <AutoHint auto={autoMotsCles} actif={!!symptom.trim()} onAuto={() => setAutoMotsCles(true)} />
           </div>
         </div>
 
@@ -190,5 +211,17 @@ export default function SolutionForm({ entries, categories, solution }: {
         </div>
       </div>
     </div>
+  );
+}
+
+/** Indique qu'un champ est rempli automatiquement, ou propose de revenir à la proposition. */
+function AutoHint({ auto, actif, onAuto }: { auto: boolean; actif: boolean; onAuto: () => void }) {
+  if (auto) {
+    return actif ? <p className="mt-1.5 text-xs text-slate-400">✨ Proposé d’après le symptôme et les étapes, modifiable</p> : null;
+  }
+  return (
+    <button type="button" onClick={onAuto} className="mt-1.5 text-xs font-medium text-brand-600 hover:underline">
+      ✨ Proposer automatiquement
+    </button>
   );
 }

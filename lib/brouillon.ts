@@ -1,6 +1,7 @@
 import mammoth from 'mammoth';
 import { getDocumentProxy } from 'unpdf';
 import { cleanTitle } from './extract';
+import { MOTS_VIDES } from './mots-vides';
 
 /**
  * Brouillon de description sans IA : on repère la structure du document
@@ -119,11 +120,6 @@ const TYPES: Array<[RegExp, string]> = [
   [/formation/i, 'Support de formation'],
 ];
 
-const MOTS_VIDES = new Set(`
-alors aussi autre autres avant avec avoir bien cela celle celui cette ceux chaque comme comment dans depuis des deux doit donc dont elle elles encore entre est étant être fait faire faut leur leurs lors mais même moins nous notre nos par pas peut plus pour pouvez pourquoi puis quand que quel quelle quels qui sans selon ses son sont sous sur tous tout toute toutes très une vers vos votre vous ainsi afin cliquer cliquez clique suivant suivante suivantes page pages appuyer appuyez allez aller accéder sélectionner
-sélectionnez choisir choisissez saisir entrer figure haut bas droite gauche dessus dessous ensuite besoin exemple voir point cas ligne lignes oui non masoft masc soft consulting copyright rights reserved sharp
-the and for with that this from your you are can will not have has all into when then than
-`.split(/\s+/).filter(Boolean));
 
 /** Retire la numérotation (« 1.2 », « II. », « Étape 3 : ») et les points de suite d'un sommaire. */
 function nettoieIntertitre(t: string): string {
