@@ -14,13 +14,29 @@ export async function uploadToStorage(file: File): Promise<string> {
   return storagePath;
 }
 
-/** Envoie un fichier dans Supabase Storage puis crée sa fiche (texte extrait côté serveur). */
-export async function uploadDocument(
+/** Supprime un fichier envoyé mais jamais enregistré (ajout annulé). */
+export async function removeFromStorage(storagePath: string): Promise<void> {
+  await createClient().storage.from(BUCKET).remove([storagePath]);
+}
+
+/** Demande au serveur de lire le fichier et de proposer une description. */
+export async function proposeDescription(storagePath: string, filename: string, folder?: string): Promise<string> {
+  const r = await fetch('/api/documents/proposer-description', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ storagePath, filename, folder }),
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof data.error === 'string' ? data.error : 'Proposition impossible');
+  return data.description as string;
+}
+
+/** Crée la fiche d'un fichier déjà présent dans Storage (texte extrait côté serveur). */
+export async function createDocument(
   file: File,
+  storagePath: string,
   meta: { title?: string; description?: string; folder?: string } = {},
 ): Promise<KbEntry> {
-  const storagePath = await uploadToStorage(file);
-
   const r = await fetch('/api/documents', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -29,6 +45,14 @@ export async function uploadDocument(
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(`${file.name} : ${typeof data.error === 'string' ? data.error : 'enregistrement impossible'}`);
   return data as KbEntry;
+}
+
+/** Envoie un fichier dans Supabase Storage puis crée sa fiche. */
+export async function uploadDocument(
+  file: File,
+  meta: { title?: string; description?: string; folder?: string } = {},
+): Promise<KbEntry> {
+  return createDocument(file, await uploadToStorage(file), meta);
 }
 
 /** Remplace le fichier d'un document : l'ancien passe dans l'historique des versions. */

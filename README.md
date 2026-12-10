@@ -26,6 +26,7 @@ Il n'y a pas d'inscription publique. Un **administrateur** crée les comptes dep
 | `NEXT_PUBLIC_SUPABASE_URL` | URL du projet Supabase |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Clé publique (anon / publishable) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Clé secrète, serveur uniquement : page Utilisateurs et script d'import |
+| `ANTHROPIC_API_KEY` | Clé API Claude, serveur uniquement : à l'ajout d'un document, l'IA le lit et propose une description (sans clé, la saisie reste manuelle) |
 | `SUPABASE_DB_URL` | Chaîne Postgres (Session pooler) : migrations uniquement |
 | `KB_ROOT` | Dossier local des fichiers d'origine : import initial uniquement |
 

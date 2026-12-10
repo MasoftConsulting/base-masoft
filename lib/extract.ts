@@ -15,22 +15,22 @@ export const kindFromExt = (ext: string): FileKind => KIND_BY_EXT[ext.toLowerCas
 export { extOf } from './file-ext';
 
 // Les puces de polices symboles (Wingdings…) sortent en caractères à usage privé : on les retire.
-const squash = (s: string) =>
-  s.replace(/[\uE000-\uF8FF\uFFFD]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, MAX_CONTENU);
+const squash = (s: string, max: number) =>
+  s.replace(/[\uE000-\uF8FF\uFFFD]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 
 /** Extrait le texte d'un PDF, DOCX ou fichier texte pour l'indexation. */
-export async function extractContent(buf: Buffer, ext: string): Promise<string> {
+export async function extractContent(buf: Buffer, ext: string, max = MAX_CONTENU): Promise<string> {
   try {
     if (ext === 'pdf') {
       const pdf = await getDocumentProxy(new Uint8Array(buf));
       const { text } = await extractText(pdf, { mergePages: true });
-      return squash(text);
+      return squash(text, max);
     }
     if (ext === 'docx') {
       const { value } = await mammoth.extractRawText({ buffer: buf });
-      return squash(value);
+      return squash(value, max);
     }
-    if (['txt', 'md', 'csv'].includes(ext)) return squash(buf.toString('utf8'));
+    if (['txt', 'md', 'csv'].includes(ext)) return squash(buf.toString('utf8'), max);
   } catch (e: any) {
     console.warn(`⚠️ Extraction impossible (${ext}) : ${e.message}`);
   }
