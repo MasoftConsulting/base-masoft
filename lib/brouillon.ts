@@ -121,7 +121,7 @@ const TYPES: Array<[RegExp, string]> = [
 
 const MOTS_VIDES = new Set(`
 alors aussi autre autres avant avec avoir bien cela celle celui cette ceux chaque comme comment dans depuis des deux doit donc dont elle elles encore entre est étant être fait faire faut leur leurs lors mais même moins nous notre nos par pas peut plus pour pouvez pourquoi puis quand que quel quelle quels qui sans selon ses son sont sous sur tous tout toute toutes très une vers vos votre vous ainsi afin cliquer cliquez clique suivant suivante suivantes page pages appuyer appuyez allez aller accéder sélectionner
-sélectionnez choisir choisissez saisir entrer figure masoft masc soft consulting copyright rights reserved sharp
+sélectionnez choisir choisissez saisir entrer figure haut bas droite gauche dessus dessous ensuite besoin exemple voir point cas ligne lignes oui non masoft masc soft consulting copyright rights reserved sharp
 the and for with that this from your you are can will not have has all into when then than
 `.split(/\s+/).filter(Boolean));
 
@@ -163,24 +163,67 @@ function phraseUtile(paragraphes: string[], dejaVus: string[]): string | undefin
   }
 }
 
+// Mots qui relient une expression (« mot de passe », « scan to mail », « carnet d'adresses »).
+const LIENS = new Set(['de', 'du', 'des', 'd', 'la', 'le', 'les', 'l', 'à', 'au', 'aux', 'en', 'to', 'of', 'et']);
+
+const motUtile = (m: string) =>
+  m.length >= 3 && !MOTS_VIDES.has(m.toLowerCase()) && !LIENS.has(m.toLowerCase()) && !/^\d+$/.test(m);
+
+/** Expressions de 2 ou 3 mots qui reviennent (« mot de passe », « fiche d'intervention »). */
+function expressions(texte: string, deja: string): Array<{ n: number; forme: string }> {
+  const compte = new Map<string, { n: number; forme: string }>();
+  // On coupe aux ponctuations : une expression ne chevauche pas deux phrases ou deux éléments de liste.
+  for (const morceau of texte.split(/[.,;:!?()«»"“”\[\]|/•·–—]+|\s-\s/)) {
+    const mots = morceau.match(/[\p{L}\p{N}][\p{L}\p{N}\-]*|['’]/gu)?.filter((m) => m !== "'" && m !== '’') ?? [];
+    for (let i = 0; i < mots.length; i++) {
+      for (const n of [2, 3]) {
+        const g = mots.slice(i, i + n);
+        if (g.length < n || !motUtile(g[0]) || !motUtile(g[n - 1])) continue;
+        if (g[0].toLowerCase() === g[n - 1].toLowerCase()) continue; // « MFP MFP »
+        if (g.slice(1, -1).some((m) => !LIENS.has(m.toLowerCase()))) continue; // milieu : liaison seulement
+        const forme = g.join(' ').replace(/\b([dl]) (?=\p{L})/giu, "$1'");
+        const cle = forme.toLowerCase();
+        if (deja.includes(cle)) continue;
+        const c = compte.get(cle) ?? { n: 0, forme };
+        c.n += 1;
+        compte.set(cle, c);
+      }
+    }
+  }
+  return [...compte.values()].filter((c) => c.n >= 3).sort((a, b) => b.n - a.n);
+}
+
 function motsCles(texte: string, exclus: string): string[] {
   const deja = exclus.toLowerCase();
+  const retenues: string[] = [];
+  for (const e of expressions(texte, deja)) {
+    const cle = e.forme.toLowerCase();
+    // Une expression qui partage un mot avec une expression déjà retenue est un chevauchement
+    // (« fin de vie » puis « vie remplacer », « mot de passe » puis « passe temporaire ») : on l'écarte.
+    const motsE = cle.split(/[\s'’]+/).filter((m) => !LIENS.has(m));
+    if (retenues.some((r) => r.toLowerCase().split(/[\s'’]+/).some((m) => motsE.includes(m)))) continue;
+    retenues.push(e.forme === e.forme.toUpperCase() ? e.forme : e.forme.toLowerCase());
+    if (retenues.length === 3) break;
+  }
+  const dansExpressions = retenues.join(' ').toLowerCase();
+
   const compte = new Map<string, { n: number; forme: string }>();
   for (const brut of texte.match(/[\p{L}\p{N}][\p{L}\p{N}'’\-]{2,}/gu) ?? []) {
     const forme = brut.replace(/^[ldjmnst][’']/i, '').replace(/[’'\-]+$/, '');
     const cle = forme.toLowerCase().replace(/(?<=\p{L}{4})s$/u, ''); // fiche / fiches : même mot
     if (cle.length < 4 || MOTS_VIDES.has(cle) || MOTS_VIDES.has(forme.toLowerCase()) || /^\d+$/.test(cle) || deja.includes(cle)) continue;
+    if (dansExpressions.includes(cle)) continue;
     // Références (MX-3071, OSA, SMTP…) : plus parlantes que les mots courants.
     const bonus = /\d/.test(forme) && /\p{L}/u.test(forme) ? 3 : forme.length > 2 && forme === forme.toUpperCase() ? 2 : 1;
     const c = compte.get(cle) ?? { n: 0, forme };
     c.n += bonus;
     compte.set(cle, c);
   }
-  return [...compte.values()]
+  const mots = [...compte.values()]
     .filter((c) => c.n >= 3)
     .sort((a, b) => b.n - a.n)
-    .slice(0, 6)
     .map((c) => (c.forme === c.forme.toUpperCase() ? c.forme : c.forme.toLowerCase()));
+  return [...retenues, ...mots].slice(0, 6);
 }
 
 function assembler(s: Structure, meta: { filename: string; folder?: string }): string {
