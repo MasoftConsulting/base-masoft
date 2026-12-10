@@ -26,6 +26,7 @@ export const POST = handler(async (req: Request) => {
     password,
     email_confirm: true,
     user_metadata: { nom },
+    app_metadata: { changer_mot_de_passe: true }, // à changer à la première connexion
   });
   if (error) {
     const msg = /already been registered|already exists/i.test(error.message)

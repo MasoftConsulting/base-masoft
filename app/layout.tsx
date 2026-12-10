@@ -14,13 +14,14 @@ export const metadata = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
-  const user = session?.user;
+  // Mot de passe à changer : seul l'écran « première connexion » est accessible, sans menu
+  const user = session?.user.app_metadata?.changer_mot_de_passe ? null : session?.user;
 
   return (
     <html lang="fr" className={inter.variable}>
       <body className="min-h-screen pb-16 font-sans">
         <RoleProvider admin={session?.profil.role === 'admin'}>
-        {user && (
+        {user && session && (
           <div className="px-3 sm:px-6">
             <Nav email={session.profil.email} nom={session.profil.nom} admin={session.profil.role === 'admin'} />
           </div>

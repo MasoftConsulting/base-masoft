@@ -27,7 +27,7 @@ export default async function ComptePage() {
       <section className="card space-y-4 p-6 sm:p-8">
         <div>
           <h2 className="text-lg font-bold">Mot de passe</h2>
-          <p className="text-sm text-slate-500">Remplacez ici le mot de passe temporaire reçu de votre administrateur.</p>
+          <p className="text-sm text-slate-500">Choisissez un nouveau mot de passe, 8 caractères minimum.</p>
         </div>
         <PasswordForm />
       </section>

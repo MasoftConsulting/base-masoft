@@ -36,7 +36,10 @@ export const PATCH = handler(async (req: Request, { params }: Ctx) => {
 
   // Réinitialisation : nouveau mot de passe temporaire, renvoyé une seule fois
   const password = motDePasseTemporaire();
-  const { error } = await admin.auth.admin.updateUserById(id, { password });
+  const { error } = await admin.auth.admin.updateUserById(id, {
+    password,
+    app_metadata: { changer_mot_de_passe: true }, // à changer à la prochaine connexion
+  });
   if (error) return bad(error.message, 500);
   return Response.json({ password });
 });

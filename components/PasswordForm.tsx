@@ -1,7 +1,6 @@
 'use client';
 import { notifierSucces } from '@/components/Toaster';
 import { useState } from 'react';
-import { createClient } from '@/lib/supabase/client';
 
 /** Changement du mot de passe de l'utilisateur connecté. */
 export default function PasswordForm({ onDone, submitLabel = 'Changer le mot de passe' }: {
@@ -19,16 +18,15 @@ export default function PasswordForm({ onDone, submitLabel = 'Changer le mot de 
     if (pw.length < 8) return setMsg({ ok: false, text: 'Le mot de passe doit contenir au moins 8 caractères.' });
     if (pw !== pw2) return setMsg({ ok: false, text: 'Les deux mots de passe ne correspondent pas.' });
     setBusy(true);
-    const { error } = await createClient().auth.updateUser({ password: pw });
+    // Par le serveur : il lève aussi l'obligation de changer le mot de passe à la première connexion
+    const r = await fetch('/api/compte/mot-de-passe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: pw }),
+    });
+    const d = await r.json().catch(() => ({}));
     setBusy(false);
-    if (error) {
-      return setMsg({
-        ok: false,
-        text: /different from the old/i.test(error.message)
-          ? 'Le nouveau mot de passe doit être différent de l’ancien.'
-          : error.message,
-      });
-    }
+    if (!r.ok) return setMsg({ ok: false, text: typeof d.error === 'string' ? d.error : 'Changement impossible' });
     setPw('');
     setPw2('');
     setMsg({ ok: true, text: 'Mot de passe mis à jour.' });

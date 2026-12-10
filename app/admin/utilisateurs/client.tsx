@@ -35,7 +35,7 @@ function Identifiants({ email, password, onClose }: { email: string; password: s
     <div className="rounded-2xl bg-emerald-50 p-5 ring-1 ring-inset ring-emerald-200">
       <p className="font-semibold text-emerald-900">Identifiants à transmettre à {email}</p>
       <p className="mt-1 text-sm text-emerald-800">
-        Ce mot de passe ne sera plus affiché. L’utilisateur pourra le changer dans « Mon compte ».
+        Ce mot de passe ne sera plus affiché. À sa première connexion, l’utilisateur devra choisir son propre mot de passe.
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <code className="rounded-lg bg-white px-3 py-2 font-mono text-base font-semibold text-ink ring-1 ring-emerald-200">{password}</code>
@@ -120,7 +120,7 @@ export default function UtilisateursClient({ lignes, moi }: { lignes: Ligne[]; m
         <div>
           <label className="label" htmlFor="u-role">Rôle</label>
           <select id="u-role" value={role} onChange={(e) => setRole(e.target.value as 'membre' | 'admin')} className="input py-2.5">
-            <option value="membre">Membre (lecture seule)</option>
+            <option value="membre">Membre</option>
             <option value="admin">Administrateur</option>
           </select>
         </div>
@@ -129,7 +129,7 @@ export default function UtilisateursClient({ lignes, moi }: { lignes: Ligne[]; m
         </button>
         <p className="text-xs text-slate-500 md:col-span-5">
           Mot de passe par défaut : <strong className="font-mono text-ink">{prenom.trim() && nom.trim() ? motDePasseParDefaut(prenom, nom) : 'prénom.nom'}</strong>
-          {' '}(en minuscules, sans accents ni espaces). L’utilisateur pourra le changer dans « Mon compte ».
+          {' '}(en minuscules, sans accents ni espaces). L’utilisateur devra le changer à sa première connexion.
         </p>
       </form>
 

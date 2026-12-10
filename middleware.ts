@@ -43,6 +43,24 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // Mot de passe par défaut ou réinitialisé : il faut le changer avant d'aller plus loin
+  const PREMIERE = '/premiere-connexion';
+  if (data.user?.app_metadata?.changer_mot_de_passe && path !== PREMIERE && path !== '/api/compte/mot-de-passe') {
+    if (path.startsWith('/api/')) {
+      return NextResponse.json({ error: 'Changez d’abord votre mot de passe.' }, { status: 403 });
+    }
+    const url = request.nextUrl.clone();
+    url.pathname = PREMIERE;
+    url.search = '';
+    return NextResponse.redirect(url);
+  }
+  if (data.user && path === PREMIERE && !data.user.app_metadata?.changer_mot_de_passe) {
+    const url = request.nextUrl.clone();
+    url.pathname = '/';
+    url.search = '';
+    return NextResponse.redirect(url);
+  }
+
   if (data.user && path === '/login') {
     const url = request.nextUrl.clone();
     url.pathname = '/';
