@@ -2,6 +2,7 @@
 import { notifierSucces } from '@/components/Toaster';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { EmptyState, formatDate } from '@/components/ui';
 
 export interface Ligne {
@@ -11,6 +12,8 @@ export interface Ligne {
   role: 'admin' | 'membre';
   creeLe: string;
   derniereConnexion: string | null;
+  /** Résumé des accès d'un membre, ex. « 2 dossiers · 1 solution » ('' si rien). */
+  acces: string;
 }
 
 async function call(url: string, init: RequestInit) {
@@ -110,7 +113,7 @@ export default function UtilisateursClient({ lignes, moi }: { lignes: Ligne[]; m
         <div>
           <label className="label" htmlFor="u-role">Rôle</label>
           <select id="u-role" value={role} onChange={(e) => setRole(e.target.value as 'membre' | 'admin')} className="input py-2.5">
-            <option value="membre">Membre</option>
+            <option value="membre">Membre (lecture seule)</option>
             <option value="admin">Administrateur</option>
           </select>
         </div>
@@ -166,6 +169,13 @@ export default function UtilisateursClient({ lignes, moi }: { lignes: Ligne[]; m
                         <option value="membre">Membre</option>
                         <option value="admin">Admin</option>
                       </select>
+                      {l.role === 'admin' ? (
+                        <p className="mt-1.5 text-xs text-slate-400">Accès complet</p>
+                      ) : (
+                        <Link href={`/admin/utilisateurs/${l.id}/acces`} className={`mt-1.5 block text-xs font-medium hover:underline ${l.acces ? 'text-brand-600' : 'text-amber-600'}`}>
+                          {l.acces ? `Lit : ${l.acces}` : 'Aucun accès : à attribuer'} →
+                        </Link>
+                      )}
                     </td>
                     <td className="text-xs text-slate-500 md:px-5 md:py-4">
                       {l.derniereConnexion ? formatDate(l.derniereConnexion) : <span className="text-slate-400">Jamais connecté</span>}

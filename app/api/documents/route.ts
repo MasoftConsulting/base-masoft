@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { requireUser } from '@/lib/supabase/server';
+import { requireAdmin } from '@/lib/auth';
 import { BUCKET } from '@/lib/supabase/config';
 import { handler, bad } from '@/lib/api';
 import { cleanTitle, extOf, extractContent, inferTags, kindFromExt } from '@/lib/extract';
@@ -24,7 +24,7 @@ const Body = z.object({
  * extrait le texte (PDF / DOCX / TXT) puis crée la fiche.
  */
 export const POST = handler(async (req: Request) => {
-  const { supabase } = await requireUser();
+  const { supabase } = await requireAdmin();
   const parsed = Body.safeParse(await req.json());
   if (!parsed.success) return bad(parsed.error.flatten());
   const b = parsed.data;

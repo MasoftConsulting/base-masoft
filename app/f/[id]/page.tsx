@@ -6,6 +6,7 @@ import EditDocument from '@/components/EditDocument';
 import DocumentVersions from '@/components/DocumentVersions';
 import BackButton from '@/components/BackButton';
 import { KindBadge, formatDate } from '@/components/ui';
+import { estAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,7 +14,7 @@ export default async function FilePage({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const entry = await getEntry(id);
   if (!entry) notFound();
-  const [linked, all, historique] = await Promise.all([solutionsForDocument(id), loadEntries(), loadVersions(id)]);
+  const [linked, all, historique, admin] = await Promise.all([solutionsForDocument(id), loadEntries(), loadVersions(id), estAdmin()]);
   const folders = [...new Set(all.map((e) => e.folder))].sort();
 
   // ?v= change à chaque nouvelle version : l'aperçu se recharge après un remplacement
@@ -63,7 +64,7 @@ export default async function FilePage({ params }: { params: Promise<{ id: strin
               <ul className="space-y-1">
                 {linked.map((s) => (
                   <li key={s.id}>
-                    <Link href={`/solutions/${s.id}/modifier`} className="block rounded-xl px-2 py-1.5 text-sm font-medium hover:bg-sand">
+                    <Link href={admin ? `/solutions/${s.id}/modifier` : '/solutions'} className="block rounded-xl px-2 py-1.5 text-sm font-medium hover:bg-sand">
                       {s.symptom}
                     </Link>
                   </li>

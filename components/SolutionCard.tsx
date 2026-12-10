@@ -1,10 +1,13 @@
+'use client';
 import Link from 'next/link';
+import { useEstAdmin } from './Role';
 import type { Solution, KbEntry } from '@/lib/types';
 import { KindBadge } from './ui';
 
 export default function SolutionCard({ solution, entries, compact = false }: {
   solution: Solution; entries: KbEntry[]; compact?: boolean;
 }) {
+  const admin = useEstAdmin();
   const byId = new Map(entries.map((e) => [e.id, e]));
   const files = solution.documentIds.map((id) => byId.get(id)).filter((e): e is KbEntry => !!e);
 
@@ -19,9 +22,11 @@ export default function SolutionCard({ solution, entries, compact = false }: {
             <span className="rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-brand-700">Équipe</span>
           )}
         </div>
-        <Link href={`/solutions/${solution.id}/modifier`} className="rounded-full px-3 py-1 text-xs font-medium text-slate-400 hover:bg-sand hover:text-slate-700">
-          Modifier
-        </Link>
+        {admin && (
+          <Link href={`/solutions/${solution.id}/modifier`} className="rounded-full px-3 py-1 text-xs font-medium text-slate-400 hover:bg-sand hover:text-slate-700">
+            Modifier
+          </Link>
+        )}
       </div>
 
       <h3 className="text-lg font-bold leading-snug text-ink">{solution.symptom}</h3>

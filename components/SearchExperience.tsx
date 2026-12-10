@@ -7,10 +7,12 @@ import type { KbEntry, Solution } from '@/lib/types';
 import FileCard from './FileCard';
 import SolutionCard from './SolutionCard';
 import { EmptyState } from './ui';
+import { useEstAdmin } from './Role';
 
 const SUGGESTIONS = ['scan to mail', 'certificat', 'connexion', 'format papier', 'consommables', 'OAuth'];
 
 export default function SearchExperience({ entries, solutions }: { entries: KbEntry[]; solutions: Solution[] }) {
+  const admin = useEstAdmin();
   const [q, setQ] = useState('');
   const ctx = useMemo(() => buildIndex(entries), [entries]);
   const fileResults = useMemo(() => (q.trim() ? searchFiles(q, ctx).slice(0, 30) : []), [q, ctx]);
@@ -55,7 +57,11 @@ export default function SearchExperience({ entries, solutions }: { entries: KbEn
               solResults.slice(0, 3).map((r) => <SolutionCard key={r.solution.id} solution={r.solution} entries={entries} compact />)
             ) : (
               <EmptyState title="Aucune solution pour ce problème">
-                <Link href="/new" className="font-medium text-brand-600 hover:underline">Documenter la solution</Link> une fois trouvée.
+                {admin ? (
+                  <><Link href="/new" className="font-medium text-brand-600 hover:underline">Documenter la solution</Link> une fois trouvée.</>
+                ) : (
+                  'Essayez d’autres mots.'
+                )}
               </EmptyState>
             )}
             {solResults.length > 3 && (

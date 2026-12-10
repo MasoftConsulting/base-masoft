@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import Anthropic from '@anthropic-ai/sdk';
-import { requireUser } from '@/lib/supabase/server';
+import { requireAdmin } from '@/lib/auth';
 import { BUCKET } from '@/lib/supabase/config';
 import { handler, bad } from '@/lib/api';
 import { extOf } from '@/lib/extract';
@@ -22,7 +22,7 @@ const Body = z.object({
  * assemblé à partir de la structure du document (gratuit).
  */
 export const POST = handler(async (req: Request) => {
-  const { supabase } = await requireUser();
+  const { supabase } = await requireAdmin();
   const parsed = Body.safeParse(await req.json());
   if (!parsed.success) return bad(parsed.error.flatten());
   const b = parsed.data;

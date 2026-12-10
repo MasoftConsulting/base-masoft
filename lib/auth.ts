@@ -1,4 +1,6 @@
 import 'server-only';
+import { cache } from 'react';
+import { redirect } from 'next/navigation';
 import { createClient } from './supabase/server';
 
 export type Role = 'admin' | 'membre';
@@ -11,7 +13,7 @@ export interface Profil {
 }
 
 /** Utilisateur connecté et son profil (null si non connecté). */
-export async function getSession() {
+export const getSession = cache(async () => {
   const supabase = await createClient();
   const { data } = await supabase.auth.getUser();
   if (!data.user) return null;
@@ -27,7 +29,17 @@ export async function getSession() {
     role: (p?.role as Role) ?? 'membre',
   };
   return { supabase, user: data.user, profil };
+});
+
+/** Pages d'ajout et de modification : les membres (lecture seule) sont renvoyés à l'accueil. */
+export async function pageAdmin() {
+  const s = await getSession();
+  if (!s) redirect('/login');
+  if (s.profil.role !== 'admin') redirect('/');
+  return s;
 }
+
+export const estAdmin = async () => (await getSession())?.profil.role === 'admin';
 
 /** Lève une réponse 401/403 si l'utilisateur n'est pas administrateur. */
 export async function requireAdmin() {

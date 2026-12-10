@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { requireUser } from '@/lib/supabase/server';
+import { requireAdmin } from '@/lib/auth';
 import { BUCKET } from '@/lib/supabase/config';
 import { handler, bad } from '@/lib/api';
 
@@ -14,7 +14,7 @@ const Patch = z.object({
 
 export const PATCH = handler(async (req: Request, { params }: Ctx) => {
   const { id } = await params;
-  const { supabase } = await requireUser();
+  const { supabase } = await requireAdmin();
   const parsed = Patch.safeParse(await req.json());
   if (!parsed.success) return bad(parsed.error.flatten());
   const { title, description, tags, folder } = parsed.data;
@@ -29,7 +29,7 @@ export const PATCH = handler(async (req: Request, { params }: Ctx) => {
 
 export const DELETE = handler(async (_: Request, { params }: Ctx) => {
   const { id } = await params;
-  const { supabase } = await requireUser();
+  const { supabase } = await requireAdmin();
   const { data: doc } = await supabase.from('documents').select('storage_path').eq('id', id).maybeSingle();
   if (!doc) return new Response('Introuvable', { status: 404 });
 

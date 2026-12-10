@@ -1,4 +1,4 @@
-import { requireUser } from '@/lib/supabase/server';
+import { requireAdmin } from '@/lib/auth';
 import { handler, bad } from '@/lib/api';
 import { SolutionBody } from '@/lib/solution-schema';
 
@@ -6,7 +6,7 @@ type Ctx = { params: Promise<{ id: string }> };
 
 export const PUT = handler(async (req: Request, { params }: Ctx) => {
   const { id } = await params;
-  const { supabase } = await requireUser();
+  const { supabase } = await requireAdmin();
   const parsed = SolutionBody.safeParse(await req.json());
   if (!parsed.success) return bad(parsed.error.flatten());
   const s = parsed.data;
@@ -29,7 +29,7 @@ export const PUT = handler(async (req: Request, { params }: Ctx) => {
 
 export const DELETE = handler(async (_: Request, { params }: Ctx) => {
   const { id } = await params;
-  const { supabase } = await requireUser();
+  const { supabase } = await requireAdmin();
   const { error } = await supabase.from('solutions').delete().eq('id', id);
   if (error) return bad(error.message, 500);
   return new Response(null, { status: 204 });

@@ -2,11 +2,12 @@ import Link from 'next/link';
 import { loadEntries, loadSolutions } from '@/lib/kb';
 import SearchExperience from '@/components/SearchExperience';
 import FileCard from '@/components/FileCard';
+import { estAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  const [entries, solutions] = await Promise.all([loadEntries(), loadSolutions()]);
+  const [entries, solutions, admin] = await Promise.all([loadEntries(), loadSolutions(), estAdmin()]);
 
   const stats = [
     { label: 'Documents', value: entries.length, hint: 'Parcourir', href: '/browse' },
@@ -18,7 +19,7 @@ export default async function HomePage() {
       hint: 'À enrichir',
       href: '/browse?vue=sans-description',
     },
-  ];
+  ].filter((s) => admin || s.label !== 'Fiches décrites');
 
   const recents = [...entries].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5);
 
@@ -29,13 +30,15 @@ export default async function HomePage() {
           Base de <span className="text-muted">connaissance</span>
         </h1>
         <p className="text-lg text-slate-500">
-          {entries.length} documents et {solutions.length} solutions, à portée de main.
+          {!admin && !entries.length && !solutions.length
+            ? 'Aucun document ni aucune solution ne vous a encore été attribué. Contactez votre administrateur.'
+            : `${entries.length} document${entries.length > 1 ? 's' : ''} et ${solutions.length} solution${solutions.length > 1 ? 's' : ''}, à portée de main.`}
         </p>
       </header>
 
       <SearchExperience entries={entries} solutions={solutions} />
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+      <div className={`grid grid-cols-2 gap-3 sm:gap-4 ${admin ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
         {stats.map((s) => (
           <Link key={s.label} href={s.href} className="card group p-5 transition hover:shadow-lift sm:p-6">
             <div className="eyebrow">{s.label}</div>

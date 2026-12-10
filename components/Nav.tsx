@@ -48,10 +48,14 @@ export default function Nav({ email, nom, admin }: { email: string; nom: string;
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
-        <Link href="/upload" className="btn-ghost hidden px-4 py-2 md:inline-flex">Ajouter un document</Link>
-        <Link href="/new" className="btn-primary px-4 py-2">
-          <span aria-hidden>+</span> <span className="hidden sm:inline">Nouvelle solution</span>
-        </Link>
+        {admin && (
+          <>
+            <Link href="/upload" className="btn-ghost hidden px-4 py-2 md:inline-flex">Ajouter un document</Link>
+            <Link href="/new" className="btn-primary px-4 py-2">
+              <span aria-hidden>+</span> <span className="hidden sm:inline">Nouvelle solution</span>
+            </Link>
+          </>
+        )}
 
         <div className="relative">
           <button
@@ -78,9 +82,11 @@ export default function Nav({ email, nom, admin }: { email: string; nom: string;
                     Utilisateurs
                   </Link>
                 )}
-                <Link href="/upload" onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2 text-sm hover:bg-slate-50 md:hidden">
-                  Ajouter un document
-                </Link>
+                {admin && (
+                  <Link href="/upload" onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2 text-sm hover:bg-slate-50 md:hidden">
+                    Ajouter un document
+                  </Link>
+                )}
                 <button onClick={logout} className="w-full rounded-xl px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50">
                   Se déconnecter
                 </button>

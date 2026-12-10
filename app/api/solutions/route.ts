@@ -1,9 +1,9 @@
-import { requireUser } from '@/lib/supabase/server';
+import { requireAdmin } from '@/lib/auth';
 import { handler, bad } from '@/lib/api';
 import { SolutionBody } from '@/lib/solution-schema';
 
 export const POST = handler(async (req: Request) => {
-  const { supabase } = await requireUser();
+  const { supabase } = await requireAdmin();
   const parsed = SolutionBody.safeParse(await req.json());
   if (!parsed.success) return bad(parsed.error.flatten());
   const s = parsed.data;

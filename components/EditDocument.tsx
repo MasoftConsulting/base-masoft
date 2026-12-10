@@ -5,9 +5,11 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { KbEntry } from '@/lib/types';
 import { Tag } from './ui';
+import { useEstAdmin } from './Role';
 
 export default function EditDocument({ entry, folders }: { entry: KbEntry; folders: string[] }) {
   const router = useRouter();
+  const admin = useEstAdmin();
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(entry.title);
   const [desc, setDesc] = useState(entry.description);
@@ -49,7 +51,7 @@ export default function EditDocument({ entry, folders }: { entry: KbEntry; folde
     router.refresh();
   }
 
-  if (!editing) {
+  if (!editing || !admin) {
     return (
       <div className="card space-y-4 p-5">
         <div>
@@ -57,13 +59,13 @@ export default function EditDocument({ entry, folders }: { entry: KbEntry; folde
           {entry.description ? (
             <p className="whitespace-pre-line text-sm leading-relaxed text-slate-700">{entry.description}</p>
           ) : (
-            <p className="text-sm text-slate-400">Aucune description. Ajoutez-en une pour aider vos collègues à trouver ce document.</p>
+            <p className="text-sm text-slate-400">{admin ? 'Aucune description. Ajoutez-en une pour aider vos collègues à trouver ce document.' : 'Aucune description.'}</p>
           )}
         </div>
         {entry.tags.length > 0 && (
           <div className="flex flex-wrap gap-1">{entry.tags.map((t) => <Tag key={t}>{t}</Tag>)}</div>
         )}
-        <button onClick={() => setEditing(true)} className="btn-ghost w-full">Modifier la fiche</button>
+        {admin && <button onClick={() => setEditing(true)} className="btn-ghost w-full">Modifier la fiche</button>}
       </div>
     );
   }

@@ -6,6 +6,7 @@ import type { DocVersion, KbEntry } from '@/lib/types';
 import { replaceDocumentFile } from '@/lib/upload-client';
 import { extOf } from '@/lib/file-ext';
 import { formatBytes, formatDate, kindLabel } from './ui';
+import { useEstAdmin } from './Role';
 
 export default function DocumentVersions({ entry, versions, auteurs, currentBy }: {
   entry: KbEntry;
@@ -14,6 +15,7 @@ export default function DocumentVersions({ entry, versions, auteurs, currentBy }
   currentBy: string | null;
 }) {
   const router = useRouter();
+  const admin = useEstAdmin();
   const [ouvert, setOuvert] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [note, setNote] = useState('');
@@ -91,7 +93,7 @@ export default function DocumentVersions({ entry, versions, auteurs, currentBy }
       {error && <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
       {/* Remplacement */}
-      {!ouvert ? (
+      {!admin ? null : !ouvert ? (
         <button onClick={() => { setOuvert(true); setSucces(''); }} className="btn-ghost w-full">
           Remplacer le fichier
         </button>
@@ -147,10 +149,12 @@ export default function DocumentVersions({ entry, versions, auteurs, currentBy }
                 <div className="mt-2 flex flex-wrap gap-1">
                   <a href={fileUrl(v)} target="_blank" rel="noreferrer" className="rounded-full px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-sand">Ouvrir</a>
                   <a href={fileUrl(v, true)} className="rounded-full px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-sand">Télécharger</a>
-                  <button onClick={() => restaurer(v)} disabled={!!busy}
-                    className="rounded-full px-2.5 py-1 text-xs font-medium text-brand-700 hover:bg-brand-50">
-                    Restaurer
-                  </button>
+                  {admin && (
+                    <button onClick={() => restaurer(v)} disabled={!!busy}
+                      className="rounded-full px-2.5 py-1 text-xs font-medium text-brand-700 hover:bg-brand-50">
+                      Restaurer
+                    </button>
+                  )}
                 </div>
               </li>
             ))}

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { requireUser } from '@/lib/supabase/server';
+import { requireAdmin } from '@/lib/auth';
 import { BUCKET } from '@/lib/supabase/config';
 import { handler, bad } from '@/lib/api';
 import { installerVersion } from '@/lib/versions';
@@ -17,7 +17,7 @@ const Body = z.object({
 /** Remplace le fichier d'un document (déjà envoyé dans Storage par le navigateur). */
 export const POST = handler(async (req: Request, { params }: { params: Promise<{ id: string }> }) => {
   const { id } = await params;
-  const { supabase } = await requireUser();
+  const { supabase } = await requireAdmin();
   const parsed = Body.safeParse(await req.json());
   if (!parsed.success) return bad(parsed.error.flatten());
   const b = parsed.data;
