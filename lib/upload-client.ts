@@ -19,8 +19,10 @@ export async function removeFromStorage(storagePath: string): Promise<void> {
   await createClient().storage.from(BUCKET).remove([storagePath]);
 }
 
-/** Demande au serveur de lire le fichier et de proposer une description. */
-export async function proposeDescription(storagePath: string, filename: string, folder?: string): Promise<string> {
+export type Proposition = { description: string; source: 'ia' | 'brouillon' };
+
+/** Demande au serveur de lire le fichier et de proposer une description (IA ou brouillon automatique). */
+export async function proposeDescription(storagePath: string, filename: string, folder?: string): Promise<Proposition> {
   const r = await fetch('/api/documents/proposer-description', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -28,7 +30,7 @@ export async function proposeDescription(storagePath: string, filename: string, 
   });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(typeof data.error === 'string' ? data.error : 'Proposition impossible');
-  return data.description as string;
+  return data as Proposition;
 }
 
 /** Crée la fiche d'un fichier déjà présent dans Storage (texte extrait côté serveur). */

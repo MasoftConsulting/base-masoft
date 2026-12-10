@@ -17,6 +17,8 @@ type Item = {
   /** l'utilisateur a modifié la description : une proposition tardive ne l'écrase pas */
   edited: boolean;
   ia: 'attente' | 'lecture' | 'proposee' | 'indisponible';
+  /** origine de la proposition : IA (Claude) ou brouillon assemblé sans IA */
+  source?: 'ia' | 'brouillon';
   iaMessage?: string;
 };
 
@@ -49,8 +51,8 @@ export default function UploadClient({ folders }: { folders: string[] }) {
   async function proposer(key: number, storagePath: string, file: File) {
     patch(key, { ia: 'lecture', iaMessage: undefined });
     try {
-      const description = await proposeDescription(storagePath, file.name, folderRef.current.trim() || undefined);
-      patch(key, (it) => (it.edited ? { ia: 'proposee' } : { ia: 'proposee', desc: description }));
+      const { description, source } = await proposeDescription(storagePath, file.name, folderRef.current.trim() || undefined);
+      patch(key, (it) => (it.edited ? { ia: 'proposee', source } : { ia: 'proposee', source, desc: description }));
     } catch (e) {
       patch(key, { ia: 'indisponible', iaMessage: (e as Error).message });
     }
@@ -122,7 +124,7 @@ export default function UploadClient({ folders }: { folders: string[] }) {
       <header>
         <h1 className="text-3xl font-bold tracking-tight">Ajouter des documents</h1>
         <p className="mt-2 text-slate-500">
-          PDF, Word, Excel, images, vidéos… Dès l'envoi, l'IA lit chaque document et vous propose une description,
+          PDF, Word, Excel, images, vidéos… Dès l'envoi, chaque document est lu et une description vous est proposée,
           que vous pouvez modifier avant d'enregistrer.
         </p>
       </header>
@@ -193,7 +195,7 @@ export default function UploadClient({ folders }: { folders: string[] }) {
                       rows={4}
                       disabled={running}
                       placeholder={it.ia === 'lecture' || it.ia === 'attente'
-                        ? "L'IA lit le document, la proposition va s'afficher ici…"
+                        ? "Lecture du document, la proposition va s'afficher ici…"
                         : "À quoi sert ce document ? Dans quel cas l'utiliser ?"}
                       className={`input ${it.ia === 'lecture' && !it.desc ? 'animate-pulse' : ''}`}
                     />
@@ -213,7 +215,7 @@ export default function UploadClient({ folders }: { folders: string[] }) {
             : envoiEnCours
               ? 'Envoi des fichiers…'
               : lectureEnCours
-                ? "L'IA prépare les descriptions…"
+                ? "Préparation des descriptions…"
                 : pretes.length > 1 ? `Ajouter ${pretes.length} fichiers` : 'Ajouter à la base'}
         </button>
       </div>
@@ -226,11 +228,14 @@ function EtatIa({ it, onRelancer, disabled }: { it: Item; onRelancer: () => void
     return (
       <span className="flex items-center gap-1.5 text-xs text-brand-600">
         <span className="h-3 w-3 animate-spin rounded-full border-2 border-brand-600 border-t-transparent" />
-        {it.ia === 'attente' ? 'Envoi…' : "L'IA lit le document…"}
+        {it.ia === 'attente' ? 'Envoi…' : 'Lecture du document…'}
       </span>
     );
   }
   if (!it.storagePath) return null;
+  if (it.ia === 'proposee' && it.source === 'brouillon') {
+    return <span className="text-xs text-slate-400">Brouillon automatique, à relire et compléter</span>;
+  }
   return (
     <button type="button" onClick={onRelancer} disabled={disabled} className="text-xs font-medium text-brand-600 hover:text-brand-800 disabled:opacity-50">
       {it.ia === 'proposee' ? '✨ Proposer une autre description' : '✨ Réessayer la proposition'}
