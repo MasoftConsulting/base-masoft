@@ -1,23 +1,26 @@
 import { z } from 'zod';
 import { handler, bad } from '@/lib/api';
-import { motDePasseTemporaire, requireAdmin } from '@/lib/auth';
+import { requireAdmin } from '@/lib/auth';
+import { motDePasseParDefaut } from '@/lib/mot-de-passe';
 import { createAdminClient } from '@/lib/supabase/admin';
 
 const Body = z.object({
   email: z.string().trim().toLowerCase().email('Adresse email invalide'),
-  nom: z.string().trim().default(''),
+  prenom: z.string().trim().min(1, 'Le prénom est obligatoire'),
+  nom: z.string().trim().min(1, 'Le nom est obligatoire'),
   role: z.enum(['admin', 'membre']).default('membre'),
 });
 
-/** Crée un compte avec un mot de passe temporaire, renvoyé une seule fois. */
+/** Crée un compte avec le mot de passe par défaut « prénom.nom », renvoyé une seule fois. */
 export const POST = handler(async (req: Request) => {
   await requireAdmin();
   const parsed = Body.safeParse(await req.json());
   if (!parsed.success) return bad(parsed.error.flatten());
-  const { email, nom, role } = parsed.data;
+  const { email, prenom, role } = parsed.data;
+  const nom = `${prenom} ${parsed.data.nom}`;
 
   const admin = createAdminClient();
-  const password = motDePasseTemporaire();
+  const password = motDePasseParDefaut(prenom, parsed.data.nom);
   const { data, error } = await admin.auth.admin.createUser({
     email,
     password,
@@ -27,7 +30,9 @@ export const POST = handler(async (req: Request) => {
   if (error) {
     const msg = /already been registered|already exists/i.test(error.message)
       ? 'Un compte existe déjà avec cet email.'
-      : error.message;
+      : /password/i.test(error.message)
+        ? `Le mot de passe par défaut « ${password} » est refusé par Supabase (${error.message}).`
+        : error.message;
     return bad(msg, 400);
   }
 

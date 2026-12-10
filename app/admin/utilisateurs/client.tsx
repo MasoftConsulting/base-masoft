@@ -3,6 +3,7 @@ import { notifierSucces } from '@/components/Toaster';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { motDePasseParDefaut } from '@/lib/mot-de-passe';
 import { EmptyState, formatDate } from '@/components/ui';
 
 export interface Ligne {
@@ -29,7 +30,7 @@ async function call(url: string, init: RequestInit) {
 /** Encadré affichant un mot de passe temporaire, à transmettre à l'utilisateur. */
 function Identifiants({ email, password, onClose }: { email: string; password: string; onClose: () => void }) {
   const [copie, setCopie] = useState(false);
-  const texte = `Base de connaissance MASOFT\n${location.origin}\nEmail : ${email}\nMot de passe temporaire : ${password}`;
+  const texte = `Base de connaissance MASOFT\n${location.origin}\nEmail : ${email}\nMot de passe : ${password}`;
   return (
     <div className="rounded-2xl bg-emerald-50 p-5 ring-1 ring-inset ring-emerald-200">
       <p className="font-semibold text-emerald-900">Identifiants à transmettre à {email}</p>
@@ -53,6 +54,7 @@ function Identifiants({ email, password, onClose }: { email: string; password: s
 export default function UtilisateursClient({ lignes, moi }: { lignes: Ligne[]; moi: string }) {
   const router = useRouter();
   const [email, setEmail] = useState('');
+  const [prenom, setPrenom] = useState('');
   const [nom, setNom] = useState('');
   const [role, setRole] = useState<'membre' | 'admin'>('membre');
   const [busy, setBusy] = useState('');
@@ -64,10 +66,11 @@ export default function UtilisateursClient({ lignes, moi }: { lignes: Ligne[]; m
     setBusy('creer');
     setError('');
     try {
-      const d = await call('/api/admin/utilisateurs', { method: 'POST', body: JSON.stringify({ email, nom, role }) });
+      const d = await call('/api/admin/utilisateurs', { method: 'POST', body: JSON.stringify({ email, prenom, nom, role }) });
       setIdentifiants({ email: d.email, password: d.password });
       notifierSucces(`Compte créé pour ${d.email}.`);
       setEmail('');
+      setPrenom('');
       setNom('');
       setRole('membre');
       router.refresh();
@@ -100,15 +103,19 @@ export default function UtilisateursClient({ lignes, moi }: { lignes: Ligne[]; m
 
   return (
     <div className="space-y-6">
-      <form onSubmit={creer} className="card grid gap-4 p-6 md:grid-cols-[1.3fr_1fr_160px_auto] md:items-end">
+      <form onSubmit={creer} className="card grid gap-4 p-6 md:grid-cols-[1.3fr_1fr_1fr_170px_auto] md:items-end">
         <div>
           <label className="label" htmlFor="u-email">Email</label>
           <input id="u-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
             placeholder="Adresse email" className="input py-2.5" />
         </div>
         <div>
-          <label className="label" htmlFor="u-nom">Nom <span className="font-normal text-slate-400">(optionnel)</span></label>
-          <input id="u-nom" value={nom} onChange={(e) => setNom(e.target.value)} placeholder="Prénom Nom" className="input py-2.5" />
+          <label className="label" htmlFor="u-prenom">Prénom</label>
+          <input id="u-prenom" required value={prenom} onChange={(e) => setPrenom(e.target.value)} placeholder="Jean" className="input py-2.5" />
+        </div>
+        <div>
+          <label className="label" htmlFor="u-nom">Nom</label>
+          <input id="u-nom" required value={nom} onChange={(e) => setNom(e.target.value)} placeholder="Dupont" className="input py-2.5" />
         </div>
         <div>
           <label className="label" htmlFor="u-role">Rôle</label>
@@ -120,6 +127,10 @@ export default function UtilisateursClient({ lignes, moi }: { lignes: Ligne[]; m
         <button type="submit" disabled={busy === 'creer'} className="btn-primary py-3">
           {busy === 'creer' ? 'Création…' : 'Créer le compte'}
         </button>
+        <p className="text-xs text-slate-500 md:col-span-5">
+          Mot de passe par défaut : <strong className="font-mono text-ink">{prenom.trim() && nom.trim() ? motDePasseParDefaut(prenom, nom) : 'prénom.nom'}</strong>
+          {' '}(en minuscules, sans accents ni espaces). L’utilisateur pourra le changer dans « Mon compte ».
+        </p>
       </form>
 
       {identifiants && <Identifiants {...identifiants} onClose={() => setIdentifiants(null)} />}
