@@ -1,4 +1,5 @@
 'use client';
+import FolderCombobox from './FolderCombobox';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { KbEntry } from '@/lib/types';
@@ -72,8 +73,7 @@ export default function EditDocument({ entry, folders }: { entry: KbEntry; folde
       </div>
       <div>
         <label className="label" htmlFor="f">Dossier</label>
-        <input id="f" list="doc-folders" value={folder} onChange={(e) => setFolder(e.target.value)} className="input py-2.5" />
-        <datalist id="doc-folders">{folders.map((f) => <option key={f} value={f} />)}</datalist>
+        <FolderCombobox id="f" value={folder} onChange={setFolder} options={folders} className="py-2.5" />
       </div>
       <div>
         <label className="label" htmlFor="d">Description</label>

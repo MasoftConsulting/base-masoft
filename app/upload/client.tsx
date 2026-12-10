@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import BackButton from '@/components/BackButton';
+import FolderCombobox from '@/components/FolderCombobox';
 import { formatBytes } from '@/components/ui';
 import { createDocument, proposeDescription, removeFromStorage, uploadToStorage } from '@/lib/upload-client';
 
@@ -146,8 +147,7 @@ export default function UploadClient({ folders }: { folders: string[] }) {
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="label" htmlFor="folder">Dossier</label>
-            <input id="folder" list="folders" value={folder} onChange={(e) => setFolder(e.target.value)} className="input" />
-            <datalist id="folders">{folders.map((f) => <option key={f} value={f} />)}</datalist>
+            <FolderCombobox id="folder" value={folder} onChange={setFolder} options={[...folders, 'Fichiers ajoutés']} disabled={running} />
           </div>
           {items.length <= 1 && (
             <div>
