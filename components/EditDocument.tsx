@@ -1,4 +1,5 @@
 'use client';
+import { notifierSucces } from '@/components/Toaster';
 import FolderCombobox from './FolderCombobox';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -31,6 +32,7 @@ export default function EditDocument({ entry, folders }: { entry: KbEntry; folde
     setBusy(false);
     if (!r.ok) return setError('Enregistrement impossible');
     setEditing(false);
+    notifierSucces('Fiche du document enregistrée.');
     router.refresh();
   }
 
@@ -42,6 +44,7 @@ export default function EditDocument({ entry, folders }: { entry: KbEntry; folde
       setBusy(false);
       return setError('Suppression impossible');
     }
+    notifierSucces('Document supprimé.');
     router.push('/browse');
     router.refresh();
   }

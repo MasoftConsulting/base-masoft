@@ -1,4 +1,5 @@
 'use client';
+import { notifierSucces } from '@/components/Toaster';
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import BackButton from './BackButton';
@@ -91,6 +92,7 @@ export default function SolutionForm({ entries, categories, solutions, solution 
       setBusy('');
       return;
     }
+    notifierSucces(editing ? 'Solution modifiée.' : 'Solution ajoutée au diagnostic.');
     router.push('/solutions');
     router.refresh();
   }
@@ -104,6 +106,7 @@ export default function SolutionForm({ entries, categories, solutions, solution 
       setBusy('');
       return;
     }
+    notifierSucces('Solution supprimée.');
     router.push('/solutions');
     router.refresh();
   }

@@ -1,4 +1,5 @@
 'use client';
+import { notifierSucces } from '@/components/Toaster';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import BackButton from '@/components/BackButton';
@@ -89,6 +90,7 @@ export default function UploadClient({ folders }: { folders: string[] }) {
     setRunning(true);
     let lastId = '';
     let failed = false;
+    let nb = 0;
     const seul = items.length === 1;
     for (const it of items) {
       if (it.status === 'ok' || !it.storagePath) continue;
@@ -101,6 +103,7 @@ export default function UploadClient({ folders }: { folders: string[] }) {
         });
         patch(it.key, { status: 'ok', id: doc.id });
         lastId = doc.id;
+        nb++;
       } catch (e) {
         // Le serveur a supprimé le fichier envoyé : il faudra le redéposer.
         patch(it.key, { status: 'erreur', storagePath: undefined, error: (e as Error).message });
@@ -108,6 +111,7 @@ export default function UploadClient({ folders }: { folders: string[] }) {
       }
     }
     setRunning(false);
+    if (nb) notifierSucces(nb > 1 ? `${nb} documents ajoutés à la base.` : 'Document ajouté à la base.');
     if (!failed) {
       router.push(seul && lastId ? `/f/${lastId}` : '/browse');
       router.refresh();

@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import { notifierSucces } from '@/components/Toaster';
 
 export default function NomForm({ userId, nom: initial }: { userId: string; nom: string }) {
   const router = useRouter();
@@ -13,7 +14,10 @@ export default function NomForm({ userId, nom: initial }: { userId: string; nom:
     setEtat('busy');
     const { error } = await createClient().from('profils').update({ nom: nom.trim() }).eq('user_id', userId);
     setEtat(error ? 'err' : 'ok');
-    if (!error) router.refresh();
+    if (!error) {
+      notifierSucces('Nom affiché enregistré.');
+      router.refresh();
+    }
   }
 
   return (

@@ -1,4 +1,5 @@
 'use client';
+import { notifierSucces } from '@/components/Toaster';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { DocVersion, KbEntry } from '@/lib/types';
@@ -37,6 +38,7 @@ export default function DocumentVersions({ entry, versions, auteurs, currentBy }
       const v = await replaceDocumentFile(entry.id, file, note);
       setSucces(`Fichier remplacé : la version ${v} est en ligne, l’ancienne est conservée dans l’historique.`);
       setOuvert(false);
+      notifierSucces(`Fichier remplacé : version ${v} en ligne.`);
       setFile(null);
       setNote('');
       router.refresh();
@@ -59,6 +61,7 @@ export default function DocumentVersions({ entry, versions, auteurs, currentBy }
     const d = await r.json().catch(() => ({}));
     setBusy('');
     if (!r.ok) return setError(typeof d.error === 'string' ? d.error : 'Restauration impossible');
+    notifierSucces(`Version ${v.numero} remise en ligne.`);
     setSucces(`Version ${v.numero} remise en ligne (nouvelle version ${d.version}).`);
     router.refresh();
   }

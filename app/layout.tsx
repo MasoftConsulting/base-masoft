@@ -2,6 +2,7 @@ import './globals.css';
 import { Inter } from 'next/font/google';
 import { getSession } from '@/lib/auth';
 import Nav from '@/components/Nav';
+import Toaster from '@/components/Toaster';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
 
@@ -23,6 +24,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           </div>
         )}
         <main className={`mx-auto max-w-6xl px-4 sm:px-6 ${user ? 'mt-10' : ''}`}>{children}</main>
+        <Toaster />
       </body>
     </html>
   );

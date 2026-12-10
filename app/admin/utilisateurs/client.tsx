@@ -1,4 +1,5 @@
 'use client';
+import { notifierSucces } from '@/components/Toaster';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { EmptyState, formatDate } from '@/components/ui';
@@ -62,6 +63,7 @@ export default function UtilisateursClient({ lignes, moi }: { lignes: Ligne[]; m
     try {
       const d = await call('/api/admin/utilisateurs', { method: 'POST', body: JSON.stringify({ email, nom, role }) });
       setIdentifiants({ email: d.email, password: d.password });
+      notifierSucces(`Compte créé pour ${d.email}.`);
       setEmail('');
       setNom('');
       setRole('membre');
@@ -80,9 +82,11 @@ export default function UtilisateursClient({ lignes, moi }: { lignes: Ligne[]; m
       const url = `/api/admin/utilisateurs/${l.id}`;
       if (body === null) {
         await call(url, { method: 'DELETE' });
+        notifierSucces(`Compte de ${l.email} supprimé.`);
       } else {
         const d = await call(url, { method: 'PATCH', body: JSON.stringify(body) });
         if (d.password) setIdentifiants({ email: l.email, password: d.password });
+        notifierSucces(d.password ? `Nouveau mot de passe généré pour ${l.email}.` : `Rôle de ${l.email} mis à jour.`);
       }
       router.refresh();
     } catch (e) {

@@ -1,4 +1,5 @@
 'use client';
+import { notifierSucces } from '@/components/Toaster';
 import { useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 
@@ -31,6 +32,7 @@ export default function PasswordForm({ onDone, submitLabel = 'Changer le mot de 
     setPw('');
     setPw2('');
     setMsg({ ok: true, text: 'Mot de passe mis à jour.' });
+    notifierSucces('Mot de passe mis à jour.');
     onDone?.();
   }
 
