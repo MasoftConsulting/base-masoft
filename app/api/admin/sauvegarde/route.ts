@@ -10,7 +10,7 @@ export const maxDuration = 60;
 
 const TABLES = [
   'categories', 'documents', 'document_versions', 'solutions', 'solution_documents',
-  'profils', 'acces', 'retours_solutions', 'recherches', 'sauvegardes',
+  'profils', 'groupes', 'groupe_membres', 'acces', 'retours_solutions', 'recherches', 'sauvegardes',
 ] as const;
 
 // Le journal grossit chaque jour : il est téléchargé par tranches (?journal=<début>)

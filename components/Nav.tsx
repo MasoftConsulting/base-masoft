@@ -82,6 +82,7 @@ export default function Nav({ email, nom, admin }: { email: string; nom: string;
                     <div className="px-3 pb-1 pt-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Administration</div>
                     {[
                       ['/admin/utilisateurs', 'Utilisateurs'],
+                      ['/admin/groupes', 'Groupes d’accès'],
                       ['/admin/activite', 'Activité'],
                       ['/admin/recherches', 'Recherches sans résultat'],
                       ['/admin/corbeille', 'Corbeille'],

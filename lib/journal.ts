@@ -14,6 +14,9 @@ export type ActionJournal =
   | 'acces'
   | 'compte_cree'
   | 'compte_supprime'
+  | 'groupe_cree'
+  | 'groupe_modifie'
+  | 'groupe_supprime'
   | 'sauvegarde';
 
 export const LIBELLES_ACTIONS: Record<ActionJournal, string> = {
@@ -29,6 +32,9 @@ export const LIBELLES_ACTIONS: Record<ActionJournal, string> = {
   acces: 'a modifié les accès de',
   compte_cree: 'a créé le compte de',
   compte_supprime: 'a supprimé le compte de',
+  groupe_cree: 'a créé le groupe',
+  groupe_modifie: 'a modifié le groupe',
+  groupe_supprime: 'a supprimé le groupe',
   sauvegarde: 'a téléchargé une sauvegarde',
 };
 

@@ -20,7 +20,7 @@ const GROUPES: Record<string, string[]> = {
   lectures: ['consultation', 'telechargement'],
   modifications: ['ajout', 'modification', 'remplacement', 'restauration_version'],
   suppressions: ['suppression', 'restauration', 'suppression_definitive'],
-  administration: ['acces', 'compte_cree', 'compte_supprime', 'sauvegarde'],
+  administration: ['acces', 'compte_cree', 'compte_supprime', 'groupe_cree', 'groupe_modifie', 'groupe_supprime', 'sauvegarde'],
 };
 
 export default function ActiviteClient({ evenements }: { evenements: Evenement[] }) {
@@ -51,7 +51,7 @@ export default function ActiviteClient({ evenements }: { evenements: Evenement[]
           <option value="lectures">Consultations et téléchargements</option>
           <option value="modifications">Ajouts et modifications</option>
           <option value="suppressions">Suppressions et restaurations</option>
-          <option value="administration">Comptes, accès et sauvegardes</option>
+          <option value="administration">Comptes, groupes, accès et sauvegardes</option>
         </select>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Document ou solution…" className="input bg-white py-2.5" />
       </div>

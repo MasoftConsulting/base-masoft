@@ -15,6 +15,8 @@ export interface Ligne {
   derniereConnexion: string | null;
   /** Résumé des accès d'un membre, ex. « 2 dossiers · 1 solution » ('' si rien). */
   acces: string;
+  /** Groupes d'accès dont le membre fait partie. */
+  groupes: string[];
 }
 
 async function call(url: string, init: RequestInit) {
@@ -183,8 +185,10 @@ export default function UtilisateursClient({ lignes, moi }: { lignes: Ligne[]; m
                       {l.role === 'admin' ? (
                         <p className="mt-1.5 text-xs text-slate-400">Accès complet</p>
                       ) : (
-                        <Link href={`/admin/utilisateurs/${l.id}/acces`} className={`mt-1.5 block text-xs font-medium hover:underline ${l.acces ? 'text-brand-600' : 'text-amber-600'}`}>
-                          {l.acces ? `Lit : ${l.acces}` : 'Aucun accès : à attribuer'} →
+                        <Link href={`/admin/utilisateurs/${l.id}/acces`} className={`mt-1.5 block text-xs font-medium hover:underline ${l.acces || l.groupes.length ? 'text-brand-600' : 'text-amber-600'}`}>
+                          {l.acces || l.groupes.length
+                            ? `Lit : ${[l.acces, l.groupes.length ? `${l.groupes.length > 1 ? 'groupes' : 'groupe'} ${l.groupes.join(', ')}` : ''].filter(Boolean).join(' + ')}`
+                            : 'Aucun accès : à attribuer'} →
                         </Link>
                       )}
                     </td>
