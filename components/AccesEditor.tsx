@@ -17,8 +17,10 @@ const viaGroupes = (noms: string[] | undefined) => (noms?.length ? `via ${noms.l
  * Écran de choix des accès (dossiers, documents, solutions) d'un membre ou d'un groupe.
  * `herites` : ce qu'un membre reçoit déjà de ses groupes, affiché coché et grisé.
  */
-export default function AccesEditor({ endpoint, sujet, nomSucces, documents, solutions, initial, herites }: {
+export default function AccesEditor({ endpoint, sujet, nomSucces, documents, solutions, initial, herites, emailActif = false }: {
   endpoint: string;
+  /** L'envoi d'e-mails est configuré : propose de prévenir les membres concernés. */
+  emailActif?: boolean;
   /** Début de la phrase du résumé, ex. « Jean Dupont » ou « Les membres du groupe Techniciens ». */
   sujet: { texte: string; pluriel: boolean };
   nomSucces: string;
@@ -32,6 +34,7 @@ export default function AccesEditor({ endpoint, sujet, nomSucces, documents, sol
   const [dossiers, setDossiers] = useState(() => new Set(initial.dossiers));
   const [docs, setDocs] = useState(() => new Set(initial.documents));
   const [sols, setSols] = useState(() => new Set(initial.solutions));
+  const [prevenir, setPrevenir] = useState(true);
   // Dernier état enregistré, pour savoir s'il reste des changements à enregistrer
   const [base, setBase] = useState(initial);
   const [q, setQ] = useState('');
@@ -76,13 +79,13 @@ export default function AccesEditor({ endpoint, sujet, nomSucces, documents, sol
     const r = await fetch(endpoint, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ dossiers: [...dossiers], documents: [...docs], solutions: [...sols] }),
+      body: JSON.stringify({ dossiers: [...dossiers], documents: [...docs], solutions: [...sols], prevenir: emailActif && prevenir }),
     });
     const d = await r.json().catch(() => ({}));
     setBusy(false);
     if (!r.ok) return setError(typeof d.error === 'string' ? d.error : 'Enregistrement impossible');
     setBase({ dossiers: [...dossiers], documents: [...docs], solutions: [...sols] });
-    notifierSucces(`Accès ${nomSucces} enregistrés.`);
+    notifierSucces(`Accès ${nomSucces} enregistrés.${d.prevenus ? ` ${d.prevenus} membre${d.prevenus > 1 ? 's' : ''} prévenu${d.prevenus > 1 ? 's' : ''} par e-mail.` : ''}`);
     router.refresh();
   }
 
@@ -176,6 +179,12 @@ export default function AccesEditor({ endpoint, sujet, nomSucces, documents, sol
             <strong className="text-ink">{nbSolutions}</strong> solution{nbSolutions > 1 ? 's' : ''}.
             {error && <span role="alert" className="ml-2 text-red-600">{error}</span>}
           </p>
+          {emailActif && (
+            <label className="flex items-center gap-2 text-sm text-slate-600">
+              <input type="checkbox" checked={prevenir} onChange={(e) => setPrevenir(e.target.checked)} className="h-4 w-4 accent-brand-600" />
+              Prévenir par e-mail des nouveaux contenus
+            </label>
+          )}
           <button onClick={enregistrer} disabled={busy || !modifie} className="btn-primary px-6 py-2.5">
             {busy ? 'Enregistrement…' : modifie ? 'Enregistrer les accès' : 'Enregistré'}
           </button>

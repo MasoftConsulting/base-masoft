@@ -3,13 +3,14 @@ import { handler, bad } from '@/lib/api';
 import { motDePasseTemporaire, requireAdmin } from '@/lib/auth';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { noter } from '@/lib/journal';
+import { adresseSite, emailIdentifiants, envoyerEmail } from '@/lib/email';
 
 type Ctx = { params: Promise<{ id: string }> };
 
 const Patch = z.union([
   z.object({ action: z.literal('role'), role: z.enum(['admin', 'membre']) }),
   z.object({ action: z.literal('nom'), nom: z.string().trim() }),
-  z.object({ action: z.literal('reinitialiser') }),
+  z.object({ action: z.literal('reinitialiser'), envoyer: z.boolean().default(true) }),
 ]);
 
 export const PATCH = handler(async (req: Request, { params }: Ctx) => {
@@ -42,7 +43,15 @@ export const PATCH = handler(async (req: Request, { params }: Ctx) => {
     app_metadata: { changer_mot_de_passe: true }, // à changer à la prochaine connexion
   });
   if (error) return bad(error.message, 500);
-  return Response.json({ password });
+  let resultat: { envoye: boolean; erreur?: string } = { envoye: false };
+  if (body.envoyer) {
+    const { data: cible } = await admin.from('profils').select('nom, email').eq('user_id', id).maybeSingle();
+    if (cible) {
+      const m = emailIdentifiants({ nom: cible.nom || cible.email.split('@')[0], email: cible.email, motDePasse: password, site: adresseSite(req), reinitialisation: true });
+      resultat = await envoyerEmail(cible.email, m.sujet, m.html, m.texte);
+    }
+  }
+  return Response.json({ password, emailEnvoye: resultat.envoye, emailErreur: resultat.erreur ?? null });
 });
 
 export const DELETE = handler(async (_: Request, { params }: Ctx) => {

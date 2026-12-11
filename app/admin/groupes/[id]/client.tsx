@@ -5,7 +5,8 @@ import { notifierSucces } from '@/components/Toaster';
 
 type Compte = { id: string; nom: string; email: string; admin: boolean };
 
-export default function GroupeClient({ groupe, comptes, membres }: {
+export default function GroupeClient({ groupe, comptes, membres, emailActif = false }: {
+  emailActif?: boolean;
   groupe: { id: string; nom: string; description: string };
   comptes: Compte[];
   membres: string[];
@@ -16,6 +17,7 @@ export default function GroupeClient({ groupe, comptes, membres }: {
   const [choisis, setChoisis] = useState(() => new Set(membres));
   const [base, setBase] = useState(() => ({ nom: groupe.nom, description: groupe.description, membres: [...membres].sort().join('|') }));
   const [busy, setBusy] = useState('');
+  const [prevenir, setPrevenir] = useState(true);
   const [error, setError] = useState('');
 
   const modifie = nom.trim() !== base.nom || description.trim() !== base.description || [...choisis].sort().join('|') !== base.membres;
@@ -34,13 +36,13 @@ export default function GroupeClient({ groupe, comptes, membres }: {
     const r = await fetch(`/api/admin/groupes/${groupe.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nom, description, membres: [...choisis] }),
+      body: JSON.stringify({ nom, description, membres: [...choisis], prevenir: emailActif && prevenir }),
     });
     const d = await r.json().catch(() => ({}));
     setBusy('');
     if (!r.ok) return setError(typeof d.error === 'string' ? d.error : 'Enregistrement impossible');
     setBase({ nom: nom.trim(), description: description.trim(), membres: [...choisis].sort().join('|') });
-    notifierSucces(`Groupe « ${nom.trim()} » enregistré.`);
+    notifierSucces(`Groupe « ${nom.trim()} » enregistré.${d.prevenus ? ` ${d.prevenus} nouveau${d.prevenus > 1 ? 'x' : ''} membre${d.prevenus > 1 ? 's' : ''} prévenu${d.prevenus > 1 ? 's' : ''} par e-mail.` : ''}`);
     router.refresh();
   }
 
@@ -94,9 +96,17 @@ export default function GroupeClient({ groupe, comptes, membres }: {
         <button onClick={supprimer} disabled={!!busy} className="rounded-full px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-50">
           {busy === 'delete' ? 'Suppression…' : 'Supprimer le groupe'}
         </button>
+        <div className="flex flex-wrap items-center gap-4">
+        {emailActif && (
+          <label className="flex items-center gap-2 text-sm text-slate-600">
+            <input type="checkbox" checked={prevenir} onChange={(e) => setPrevenir(e.target.checked)} className="h-4 w-4 accent-brand-600" />
+            Prévenir les nouveaux membres par e-mail
+          </label>
+        )}
         <button onClick={enregistrer} disabled={!!busy || !modifie || !nom.trim()} className="btn-primary px-6 py-2.5">
           {busy === 'save' ? 'Enregistrement…' : modifie ? 'Enregistrer le groupe' : 'Enregistré'}
         </button>
+        </div>
       </div>
     </section>
   );

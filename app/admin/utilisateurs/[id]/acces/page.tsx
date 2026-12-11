@@ -7,6 +7,7 @@ import { enChoix } from '@/lib/acces';
 import BackButton from '@/components/BackButton';
 import { PageHeader } from '@/components/ui';
 import AccesEditor, { type Herites } from '@/components/AccesEditor';
+import { emailActif } from '@/lib/email';
 
 export const dynamic = 'force-dynamic';
 
@@ -74,6 +75,7 @@ export default async function AccesPage({ params }: { params: Promise<{ id: stri
         </span>
       </div>
       <AccesEditor
+        emailActif={emailActif()}
         endpoint={`/api/admin/utilisateurs/${id}/acces`}
         sujet={{ texte: nom, pluriel: false }}
         nomSucces={`de ${nom}`}

@@ -7,6 +7,7 @@ import BackButton from '@/components/BackButton';
 import { PageHeader } from '@/components/ui';
 import AccesEditor from '@/components/AccesEditor';
 import GroupeClient from './client';
+import { emailActif } from '@/lib/email';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,6 +31,7 @@ export default async function GroupePage({ params }: { params: Promise<{ id: str
       <BackButton />
       <PageHeader eyebrow="Administration · Groupe" title={groupe.nom} subtitle={groupe.description || undefined} />
       <GroupeClient
+        emailActif={emailActif()}
         groupe={groupe}
         comptes={(profils ?? []).map((p) => ({ id: p.user_id, nom: p.nom || p.email.split('@')[0], email: p.email, admin: p.role === 'admin' }))}
         membres={(membres ?? []).map((m) => m.user_id)}
@@ -38,6 +40,7 @@ export default async function GroupePage({ params }: { params: Promise<{ id: str
         <h2 className="text-xl font-bold">Ce que les membres du groupe peuvent lire</h2>
       </div>
       <AccesEditor
+        emailActif={emailActif()}
         endpoint={`/api/admin/groupes/${id}/acces`}
         sujet={{ texte: `Les membres du groupe ${groupe.nom}`, pluriel: true }}
         nomSucces={`du groupe ${groupe.nom}`}

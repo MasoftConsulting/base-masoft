@@ -3,6 +3,7 @@ import { handler, bad } from '@/lib/api';
 import { requireAdmin } from '@/lib/auth';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { noter } from '@/lib/journal';
+import { adresseSite, prevenirMembres } from '@/lib/email';
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -10,6 +11,7 @@ const Patch = z.object({
   nom: z.string().trim().min(1, 'Le nom du groupe est obligatoire').max(80).optional(),
   description: z.string().trim().max(300).optional(),
   membres: z.array(z.string().uuid()).max(1000).optional(),
+  prevenir: z.boolean().default(true),
 });
 
 /** Renomme un groupe et/ou remplace la liste de ses membres. */
@@ -18,7 +20,8 @@ export const PATCH = handler(async (req: Request, { params }: Ctx) => {
   const { profil } = await requireAdmin();
   const parsed = Patch.safeParse(await req.json());
   if (!parsed.success) return bad(parsed.error.issues[0].message);
-  const { nom, description, membres } = parsed.data;
+  const { nom, description, membres, prevenir } = parsed.data;
+  let prevenus = 0;
   const db = createAdminClient();
 
   const { data: groupe } = await db.from('groupes').select('nom').eq('id', id).maybeSingle();
@@ -38,6 +41,11 @@ export const PATCH = handler(async (req: Request, { params }: Ctx) => {
     if (aAjouter.length) {
       const { error } = await db.from('groupe_membres').insert(aAjouter.map((user_id) => ({ groupe_id: id, user_id })));
       if (error) return bad(`Enregistrement impossible : ${error.message}`, 500);
+      // Les nouveaux membres sont prévenus de ce que le groupe leur donne à lire
+      if (prevenir) {
+        const { data: acces } = await db.from('acces').select('dossier, document_id, solution_id').eq('groupe_id', id);
+        prevenus = await prevenirMembres(aAjouter, acces ?? [], adresseSite(req));
+      }
     }
     if (aRetirer.length) {
       const { error } = await db.from('groupe_membres').delete().eq('groupe_id', id).in('user_id', aRetirer);
@@ -46,7 +54,7 @@ export const PATCH = handler(async (req: Request, { params }: Ctx) => {
   }
 
   await noter(profil.userId, 'groupe_modifie', { cibleId: id, libelle: nom ?? groupe.nom });
-  return Response.json({ ok: true });
+  return Response.json({ ok: true, prevenus });
 });
 
 /** Supprime un groupe : ses membres perdent les accès qu'ils tenaient de lui (leurs accès personnels restent). */

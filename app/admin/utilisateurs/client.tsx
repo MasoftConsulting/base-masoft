@@ -30,14 +30,21 @@ async function call(url: string, init: RequestInit) {
 }
 
 /** Encadré affichant un mot de passe temporaire, à transmettre à l'utilisateur. */
-function Identifiants({ email, password, onClose }: { email: string; password: string; onClose: () => void }) {
+type Envoi = { envoye: boolean; erreur: string | null } | null;
+
+function Identifiants({ email, password, envoi, onClose }: { email: string; password: string; envoi: Envoi; onClose: () => void }) {
   const [copie, setCopie] = useState(false);
   const texte = `Base de connaissance MASOFT\n${location.origin}\nEmail : ${email}\nMot de passe : ${password}`;
   return (
     <div className="rounded-2xl bg-emerald-50 p-5 ring-1 ring-inset ring-emerald-200">
-      <p className="font-semibold text-emerald-900">Identifiants à transmettre à {email}</p>
+      <p className="font-semibold text-emerald-900">
+        {envoi?.envoye ? `Identifiants envoyés par e-mail à ${email}` : `Identifiants à transmettre à ${email}`}
+      </p>
+      {envoi && !envoi.envoye && (
+        <p className="mt-1 text-sm font-medium text-amber-800">⚠ L’e-mail n’a pas pu être envoyé ({envoi.erreur ?? 'erreur inconnue'}) : transmettez-les à la main.</p>
+      )}
       <p className="mt-1 text-sm text-emerald-800">
-        Ce mot de passe ne sera plus affiché. À sa première connexion, l’utilisateur devra choisir son propre mot de passe.
+        Ce mot de passe ne sera plus affiché ici. À sa première connexion, l’utilisateur devra choisir son propre mot de passe.
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <code className="rounded-lg bg-white px-3 py-2 font-mono text-base font-semibold text-ink ring-1 ring-emerald-200">{password}</code>
@@ -53,7 +60,7 @@ function Identifiants({ email, password, onClose }: { email: string; password: s
   );
 }
 
-export default function UtilisateursClient({ lignes, moi }: { lignes: Ligne[]; moi: string }) {
+export default function UtilisateursClient({ lignes, moi, emailActif = false }: { lignes: Ligne[]; moi: string; emailActif?: boolean }) {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [prenom, setPrenom] = useState('');
@@ -61,16 +68,18 @@ export default function UtilisateursClient({ lignes, moi }: { lignes: Ligne[]; m
   const [role, setRole] = useState<'membre' | 'admin'>('membre');
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
-  const [identifiants, setIdentifiants] = useState<{ email: string; password: string } | null>(null);
+  const [identifiants, setIdentifiants] = useState<{ email: string; password: string; envoi: Envoi } | null>(null);
+  const [envoyer, setEnvoyer] = useState(true);
 
   async function creer(e: React.FormEvent) {
     e.preventDefault();
     setBusy('creer');
     setError('');
     try {
-      const d = await call('/api/admin/utilisateurs', { method: 'POST', body: JSON.stringify({ email, prenom, nom, role }) });
-      setIdentifiants({ email: d.email, password: d.password });
-      notifierSucces(`Compte créé pour ${d.email}.`);
+      const d = await call('/api/admin/utilisateurs', { method: 'POST', body: JSON.stringify({ email, prenom, nom, role, envoyer: emailActif && envoyer }) });
+      const envoi = emailActif && envoyer ? { envoye: !!d.emailEnvoye, erreur: d.emailErreur } : null;
+      setIdentifiants({ email: d.email, password: d.password, envoi });
+      notifierSucces(`Compte créé pour ${d.email}.${envoi?.envoye ? ' Identifiants envoyés par e-mail.' : ''}`);
       setEmail('');
       setPrenom('');
       setNom('');
@@ -93,8 +102,9 @@ export default function UtilisateursClient({ lignes, moi }: { lignes: Ligne[]; m
         notifierSucces(`Compte de ${l.email} supprimé.`);
       } else {
         const d = await call(url, { method: 'PATCH', body: JSON.stringify(body) });
-        if (d.password) setIdentifiants({ email: l.email, password: d.password });
-        notifierSucces(d.password ? `Nouveau mot de passe généré pour ${l.email}.` : `Rôle de ${l.email} mis à jour.`);
+        const envoi = d.password && emailActif ? { envoye: !!d.emailEnvoye, erreur: d.emailErreur } : null;
+        if (d.password) setIdentifiants({ email: l.email, password: d.password, envoi });
+        notifierSucces(d.password ? `Nouveau mot de passe généré pour ${l.email}.${envoi?.envoye ? ' Envoyé par e-mail.' : ''}` : `Rôle de ${l.email} mis à jour.`);
       }
       router.refresh();
     } catch (e) {
@@ -133,6 +143,12 @@ export default function UtilisateursClient({ lignes, moi }: { lignes: Ligne[]; m
           Mot de passe par défaut : <strong className="font-mono text-ink">{prenom.trim() && nom.trim() ? motDePasseParDefaut(prenom, nom) : 'prénom.nom'}</strong>
           {' '}(en minuscules, sans accents ni espaces). L’utilisateur devra le changer à sa première connexion.
         </p>
+        {emailActif && (
+          <label className="flex items-center gap-2 text-sm text-slate-600 md:col-span-5">
+            <input type="checkbox" checked={envoyer} onChange={(e) => setEnvoyer(e.target.checked)} className="h-4 w-4 accent-brand-600" />
+            Envoyer les identifiants par e-mail au nouvel utilisateur
+          </label>
+        )}
       </form>
 
       {identifiants && <Identifiants {...identifiants} onClose={() => setIdentifiants(null)} />}
@@ -199,7 +215,7 @@ export default function UtilisateursClient({ lignes, moi }: { lignes: Ligne[]; m
                       <div className="flex gap-1 md:justify-end">
                         <button
                           disabled={!!busy}
-                          onClick={() => action(l, { action: 'reinitialiser' }, `Générer un nouveau mot de passe temporaire pour ${l.email} ?`)}
+                          onClick={() => action(l, { action: 'reinitialiser', envoyer: emailActif }, `Générer un nouveau mot de passe temporaire pour ${l.email} ?${emailActif ? '\nIl lui sera envoyé par e-mail.' : ''}`)}
                           className="rounded-full px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-sand"
                         >
                           Nouveau mot de passe

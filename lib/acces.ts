@@ -5,6 +5,9 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Db = SupabaseClient<any, any, any>;
 
+/** Case « Prévenir par e-mail » envoyée avec les choix (vraie par défaut). */
+export const Prevenir = z.object({ prevenir: z.boolean().default(true) });
+
 export const ChoixAcces = z.object({
   dossiers: z.array(z.string().trim().min(1)).max(500),
   documents: z.array(z.string().uuid()).max(5000),
@@ -45,7 +48,11 @@ export async function remplacerAcces(db: Db, proprietaire: Proprietaire, choix: 
     const { error } = await db.from('acces').delete().in('id', aRetirer);
     if (error) throw new Error(`Enregistrement impossible : ${error.message}`);
   }
-  return { ajoutes: aAjouter.length, retires: aRetirer.length };
+  return {
+    ajoutes: aAjouter.length,
+    retires: aRetirer.length,
+    nouveaux: aAjouter.map(({ dossier, document_id, solution_id }) => ({ dossier, document_id, solution_id })),
+  };
 }
 
 /** Sépare des attributions en listes de dossiers, documents et solutions. */

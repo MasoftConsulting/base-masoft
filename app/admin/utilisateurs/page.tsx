@@ -3,6 +3,7 @@ import { getSession } from '@/lib/auth';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { PageHeader } from '@/components/ui';
 import UtilisateursClient, { type Ligne } from './client';
+import { emailActif } from '@/lib/email';
 import { resumeAcces } from '@/lib/acces';
 
 export const dynamic = 'force-dynamic';
@@ -43,7 +44,7 @@ export default async function UtilisateursPage() {
         title="Utilisateurs"
         subtitle="Créez les comptes de l’équipe. Un membre ne peut que lire ce que vous lui attribuez ; un administrateur voit et modifie tout."
       />
-      <UtilisateursClient lignes={lignes} moi={s.profil.userId} />
+      <UtilisateursClient lignes={lignes} moi={s.profil.userId} emailActif={emailActif()} />
     </div>
   );
 }
