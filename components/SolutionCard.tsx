@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEstAdmin } from './Role';
+import { useState } from 'react';
 import type { Solution, KbEntry } from '@/lib/types';
 import { KindBadge } from './ui';
 
@@ -51,6 +52,65 @@ export default function SolutionCard({ solution, entries, compact = false }: {
           ))}
         </div>
       )}
+      <Avis solution={solution} admin={admin} />
     </article>
+  );
+}
+
+/** « Cette solution vous a-t-elle aidé ? » */
+function Avis({ solution, admin }: { solution: Solution; admin: boolean }) {
+  const [mon, setMon] = useState(solution.monAvis);
+  const [erreur, setErreur] = useState(false);
+
+  async function voter(utile: boolean) {
+    const avant = mon;
+    setMon(utile);
+    setErreur(false);
+    const r = await fetch(`/api/solutions/${solution.id}/avis`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ utile }),
+    });
+    if (!r.ok) {
+      setMon(avant);
+      setErreur(true);
+    }
+  }
+
+  // Totaux (admin) : on tient compte du vote qu'on vient de donner ou de changer
+  const t = solution.avis && { ...solution.avis };
+  if (t && mon !== solution.monAvis) {
+    if (solution.monAvis === true) t.oui--;
+    if (solution.monAvis === false) t.non--;
+    if (mon === true) t.oui++;
+    if (mon === false) t.non++;
+  }
+
+  const bouton = (utile: boolean, texte: string) => (
+    <button
+      onClick={() => voter(utile)}
+      aria-pressed={mon === utile}
+      className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+        mon === utile
+          ? utile ? 'bg-emerald-600 text-white' : 'bg-slate-700 text-white'
+          : 'bg-sand text-slate-600 hover:bg-slate-200'
+      }`}
+    >
+      {texte}
+    </button>
+  );
+
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4 text-xs text-slate-500">
+      <span className="mr-1">{mon === null ? 'Cette solution vous a-t-elle aidé ?' : 'Merci pour votre avis !'}</span>
+      {bouton(true, 'Oui')}
+      {bouton(false, 'Non')}
+      {erreur && <span className="text-red-600">Avis non enregistré</span>}
+      {admin && t && (t.oui + t.non > 0) && (
+        <span className="ml-auto font-medium" title="Avis de l’équipe">
+          <span className="text-emerald-700">{t.oui} oui</span> · <span className="text-slate-600">{t.non} non</span>
+        </span>
+      )}
+    </div>
   );
 }

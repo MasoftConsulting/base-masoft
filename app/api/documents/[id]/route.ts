@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/auth';
-import { BUCKET } from '@/lib/supabase/config';
+import { noter } from '@/lib/journal';
 import { handler, bad } from '@/lib/api';
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -14,30 +14,35 @@ const Patch = z.object({
 
 export const PATCH = handler(async (req: Request, { params }: Ctx) => {
   const { id } = await params;
-  const { supabase } = await requireAdmin();
+  const { supabase, profil } = await requireAdmin();
   const parsed = Patch.safeParse(await req.json());
   if (!parsed.success) return bad(parsed.error.flatten());
   const { title, description, tags, folder } = parsed.data;
 
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('documents')
     .update({ titre: title, description, tags, dossier: folder })
-    .eq('id', id);
+    .eq('id', id)
+    .select('titre')
+    .single();
   if (error) return bad(error.message, 500);
+  await noter(profil.userId, 'modification', { documentId: id, libelle: data.titre });
   return Response.json({ ok: true });
 });
 
+/** Met le document à la corbeille : restaurable pendant 30 jours, fichier conservé. */
 export const DELETE = handler(async (_: Request, { params }: Ctx) => {
   const { id } = await params;
-  const { supabase } = await requireAdmin();
-  const { data: doc } = await supabase.from('documents').select('storage_path').eq('id', id).maybeSingle();
-  if (!doc) return new Response('Introuvable', { status: 404 });
-
-  const { data: anciennes } = await supabase.from('document_versions').select('storage_path').eq('document_id', id);
-
-  const { error } = await supabase.from('documents').delete().eq('id', id);
+  const { supabase, profil } = await requireAdmin();
+  const { data, error } = await supabase
+    .from('documents')
+    .update({ supprime_le: new Date().toISOString(), supprime_par: profil.userId })
+    .eq('id', id)
+    .is('supprime_le', null)
+    .select('titre')
+    .maybeSingle();
   if (error) return bad(error.message, 500);
-  const chemins = [...new Set([doc.storage_path, ...(anciennes ?? []).map((v) => v.storage_path)])];
-  await supabase.storage.from(BUCKET).remove(chemins);
+  if (!data) return new Response('Introuvable', { status: 404 });
+  await noter(profil.userId, 'suppression', { documentId: id, libelle: data.titre });
   return new Response(null, { status: 204 });
 });

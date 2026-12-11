@@ -1,9 +1,10 @@
 import { requireAdmin } from '@/lib/auth';
+import { noter } from '@/lib/journal';
 import { handler, bad } from '@/lib/api';
 import { SolutionBody } from '@/lib/solution-schema';
 
 export const POST = handler(async (req: Request) => {
-  const { supabase } = await requireAdmin();
+  const { supabase, profil } = await requireAdmin();
   const parsed = SolutionBody.safeParse(await req.json());
   if (!parsed.success) return bad(parsed.error.flatten());
   const s = parsed.data;
@@ -21,5 +22,6 @@ export const POST = handler(async (req: Request) => {
       .insert(s.documentIds.map((document_id, ordre) => ({ solution_id: data.id, document_id, ordre })));
     if (e2) return bad(e2.message, 500);
   }
+  await noter(profil.userId, 'ajout', { solutionId: data.id, libelle: s.symptom });
   return Response.json({ id: data.id }, { status: 201 });
 });

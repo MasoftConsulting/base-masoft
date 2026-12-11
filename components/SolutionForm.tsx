@@ -98,7 +98,7 @@ export default function SolutionForm({ entries, categories, solutions, solution 
   }
 
   async function remove() {
-    if (!confirm('Supprimer définitivement cette solution ?')) return;
+    if (!confirm('Mettre cette solution à la corbeille ?\nVous pourrez la restaurer pendant 30 jours (menu Administration > Corbeille).')) return;
     setBusy('delete');
     const r = await fetch(`/api/solutions/${solution!.id}`, { method: 'DELETE' });
     if (!r.ok) {
@@ -106,7 +106,7 @@ export default function SolutionForm({ entries, categories, solutions, solution 
       setBusy('');
       return;
     }
-    notifierSucces('Solution supprimée.');
+    notifierSucces('Solution mise à la corbeille (restaurable 30 jours).');
     router.push('/solutions');
     router.refresh();
   }

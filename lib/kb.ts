@@ -1,6 +1,10 @@
 import 'server-only';
 import { createClient } from './supabase/server';
 import type { DocVersion, FileKind, KbEntry, Solution } from './types';
+import { getSession } from './auth';
+
+const SOL_COLS =
+  'id, symptome, categorie, mots_cles, etapes, source, updated_at, solution_documents(document_id, ordre), retours_solutions(utile, user_id)';
 
 export const DOC_COLS =
   'id, titre, nom_fichier, extension, type, dossier, storage_path, created_at, description, tags, contenu, version, fichier_maj_le, note_version';
@@ -24,7 +28,8 @@ export function toEntry(r: any): KbEntry {
   };
 }
 
-function toSolution(r: any): Solution {
+function toSolution(r: any, moi?: { userId: string; admin: boolean }): Solution {
+  const avis: { utile: boolean; user_id: string }[] = r.retours_solutions ?? [];
   return {
     id: r.id,
     symptom: r.symptome,
@@ -36,7 +41,16 @@ function toSolution(r: any): Solution {
     documentIds: (r.solution_documents ?? [])
       .sort((a: any, b: any) => a.ordre - b.ordre)
       .map((l: any) => l.document_id),
+    monAvis: avis.find((a) => a.user_id === moi?.userId)?.utile ?? null,
+    avis: moi?.admin
+      ? { oui: avis.filter((a) => a.utile).length, non: avis.filter((a) => !a.utile).length }
+      : null,
   };
+}
+
+async function moi() {
+  const s = await getSession();
+  return s ? { userId: s.user.id, admin: s.profil.role === 'admin' } : undefined;
 }
 
 export async function loadEntries(): Promise<KbEntry[]> {
@@ -44,6 +58,7 @@ export async function loadEntries(): Promise<KbEntry[]> {
   const { data, error } = await supabase
     .from('documents')
     .select(DOC_COLS)
+    .is('supprime_le', null)
     .order('dossier')
     .order('titre');
   if (error) throw new Error(`Lecture des documents : ${error.message}`);
@@ -52,23 +67,28 @@ export async function loadEntries(): Promise<KbEntry[]> {
 
 export async function loadSolutions(): Promise<Solution[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase
+  const [{ data, error }, m] = await Promise.all([
+    supabase
     .from('solutions')
-    .select('id, symptome, categorie, mots_cles, etapes, source, updated_at, solution_documents(document_id, ordre)')
+    .select(SOL_COLS)
+    .is('supprime_le', null)
     .order('source', { ascending: false }) // « user » avant « seed »
-    .order('updated_at', { ascending: false });
+    .order('updated_at', { ascending: false }),
+    moi(),
+  ]);
   if (error) throw new Error(`Lecture des solutions : ${error.message}`);
-  return (data ?? []).map(toSolution);
+  return (data ?? []).map((r) => toSolution(r, m));
 }
 
 export async function getSolution(id: string): Promise<Solution | null> {
   const supabase = await createClient();
   const { data } = await supabase
     .from('solutions')
-    .select('id, symptome, categorie, mots_cles, etapes, source, updated_at, solution_documents(document_id, ordre)')
+    .select(SOL_COLS)
     .eq('id', id)
+    .is('supprime_le', null)
     .maybeSingle();
-  return data ? toSolution(data) : null;
+  return data ? toSolution(data, await moi()) : null;
 }
 
 export async function loadCategories(): Promise<string[]> {
@@ -80,7 +100,7 @@ export async function loadCategories(): Promise<string[]> {
 export async function getEntry(id: string): Promise<KbEntry | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const supabase = await createClient();
-  const { data } = await supabase.from('documents').select(DOC_COLS).eq('id', id).maybeSingle();
+  const { data } = await supabase.from('documents').select(DOC_COLS).eq('id', id).is('supprime_le', null).maybeSingle();
   return data ? toEntry(data) : null;
 }
 
@@ -89,11 +109,11 @@ export async function solutionsForDocument(id: string): Promise<{ id: string; sy
   const supabase = await createClient();
   const { data } = await supabase
     .from('solution_documents')
-    .select('solutions(id, symptome)')
+    .select('solutions(id, symptome, supprime_le)')
     .eq('document_id', id);
   return (data ?? [])
     .map((r: any) => r.solutions)
-    .filter(Boolean)
+    .filter((s: any) => s && !s.supprime_le)
     .map((s: any) => ({ id: s.id, symptom: s.symptome }));
 }
 

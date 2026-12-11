@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { handler, bad } from '@/lib/api';
 import { requireAdmin } from '@/lib/auth';
+import { noter } from '@/lib/journal';
 import { motDePasseParDefaut } from '@/lib/mot-de-passe';
 import { createAdminClient } from '@/lib/supabase/admin';
 
@@ -13,7 +14,7 @@ const Body = z.object({
 
 /** Crée un compte avec le mot de passe par défaut « prénom.nom », renvoyé une seule fois. */
 export const POST = handler(async (req: Request) => {
-  await requireAdmin();
+  const { profil: moi } = await requireAdmin();
   const parsed = Body.safeParse(await req.json());
   if (!parsed.success) return bad(parsed.error.flatten());
   const { email, prenom, role } = parsed.data;
@@ -39,5 +40,6 @@ export const POST = handler(async (req: Request) => {
 
   // Le profil est créé par le trigger ; on complète nom et rôle.
   await admin.from('profils').upsert({ user_id: data.user.id, email, nom, role }, { onConflict: 'user_id' });
+  await noter(moi.userId, 'compte_cree', { cibleId: data.user.id, libelle: `${nom} (${email})` });
   return Response.json({ id: data.user.id, email, password }, { status: 201 });
 });

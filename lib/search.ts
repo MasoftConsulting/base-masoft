@@ -107,7 +107,8 @@ export function diagnose(q: string, solutions: Solution[]): DiagnosticHit[] {
         if (hay.includes(t)) score += 2;
         else if (s.keywords.some((k) => norm(k).startsWith(t.slice(0, 4)))) score += 1;
       }
-      if (s.source === 'user') score += 0.5;
+      // Petit bonus aux solutions de l'équipe, seulement si au moins un mot correspond
+      if (score > 0 && s.source === 'user') score += 0.5;
       return { solution: s, score };
     })
     .filter((r) => r.score > 0)

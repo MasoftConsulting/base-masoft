@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { handler, bad } from '@/lib/api';
 import { requireAdmin } from '@/lib/auth';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { noter } from '@/lib/journal';
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -47,6 +48,10 @@ export const PUT = handler(async (req: Request, { params }: Ctx) => {
   if (aRetirer.length) {
     const { error } = await admin.from('acces').delete().in('id', aRetirer);
     if (error) return bad(`Enregistrement impossible : ${error.message}`, 500);
+  }
+  if (aAjouter.length || aRetirer.length) {
+    const { data: p } = await admin.from('profils').select('nom, email').eq('user_id', id).maybeSingle();
+    await noter(profil.userId, 'acces', { cibleId: id, libelle: p?.nom || p?.email || '' });
   }
   return Response.json({ ajoutes: aAjouter.length, retires: aRetirer.length });
 });

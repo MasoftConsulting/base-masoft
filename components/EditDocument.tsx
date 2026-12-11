@@ -39,14 +39,14 @@ export default function EditDocument({ entry, folders }: { entry: KbEntry; folde
   }
 
   async function remove() {
-    if (!confirm(`Supprimer définitivement « ${entry.title} » et son fichier ?`)) return;
+    if (!confirm(`Mettre « ${entry.title} » à la corbeille ?\nVous pourrez le restaurer pendant 30 jours (menu Administration > Corbeille).`)) return;
     setBusy(true);
     const r = await fetch(`/api/documents/${entry.id}`, { method: 'DELETE' });
     if (!r.ok) {
       setBusy(false);
       return setError('Suppression impossible');
     }
-    notifierSucces('Document supprimé.');
+    notifierSucces('Document mis à la corbeille (restaurable 30 jours).');
     router.push('/browse');
     router.refresh();
   }

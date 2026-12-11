@@ -8,6 +8,7 @@ import FileCard from './FileCard';
 import SolutionCard from './SolutionCard';
 import { EmptyState } from './ui';
 import { useEstAdmin } from './Role';
+import { useNoterRechercheSansResultat } from '@/lib/recherches-client';
 
 const SUGGESTIONS = ['scan to mail', 'certificat', 'connexion', 'format papier', 'consommables', 'OAuth'];
 
@@ -18,6 +19,7 @@ export default function SearchExperience({ entries, solutions }: { entries: KbEn
   const fileResults = useMemo(() => (q.trim() ? searchFiles(q, ctx).slice(0, 30) : []), [q, ctx]);
   const solResults = useMemo(() => diagnose(q, solutions), [q, solutions]);
   const hasQuery = q.trim().length > 0;
+  useNoterRechercheSansResultat(q, fileResults.length, solResults.length);
 
   return (
     <div className="space-y-6">

@@ -78,9 +78,20 @@ export default function Nav({ email, nom, admin }: { email: string; nom: string;
                   Mon compte
                 </Link>
                 {admin && (
-                  <Link href="/admin/utilisateurs" onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2 text-sm hover:bg-slate-50">
-                    Utilisateurs
-                  </Link>
+                  <div className="my-1 border-y border-slate-100 py-1">
+                    <div className="px-3 pb-1 pt-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Administration</div>
+                    {[
+                      ['/admin/utilisateurs', 'Utilisateurs'],
+                      ['/admin/activite', 'Activité'],
+                      ['/admin/recherches', 'Recherches sans résultat'],
+                      ['/admin/corbeille', 'Corbeille'],
+                      ['/admin/sauvegarde', 'Sauvegarde'],
+                    ].map(([href, label]) => (
+                      <Link key={href} href={href} onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2 text-sm hover:bg-slate-50">
+                        {label}
+                      </Link>
+                    ))}
+                  </div>
                 )}
                 {admin && (
                   <Link href="/upload" onClick={() => setOpen(false)} className="block rounded-xl px-3 py-2 text-sm hover:bg-slate-50 md:hidden">

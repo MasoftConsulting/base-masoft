@@ -66,3 +66,7 @@ export function formatBytes(bytes: number) {
 
 export const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** Date et heure, dans le fuseau du navigateur (à utiliser dans un composant client). */
+export const formatDateHeure = (iso: string) =>
+  new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });

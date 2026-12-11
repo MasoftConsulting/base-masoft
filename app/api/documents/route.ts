@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/auth';
+import { noter } from '@/lib/journal';
 import { BUCKET } from '@/lib/supabase/config';
 import { handler, bad } from '@/lib/api';
 import { cleanTitle, extOf, extractContent, inferTags, kindFromExt } from '@/lib/extract';
@@ -24,7 +25,7 @@ const Body = z.object({
  * extrait le texte (PDF / DOCX / TXT) puis crée la fiche.
  */
 export const POST = handler(async (req: Request) => {
-  const { supabase } = await requireAdmin();
+  const { supabase, profil } = await requireAdmin();
   const parsed = Body.safeParse(await req.json());
   if (!parsed.success) return bad(parsed.error.flatten());
   const b = parsed.data;
@@ -58,5 +59,6 @@ export const POST = handler(async (req: Request) => {
     await supabase.storage.from(BUCKET).remove([b.storagePath]);
     return bad(error.message, 500);
   }
+  await noter(profil.userId, 'ajout', { documentId: data.id, libelle: data.titre });
   return Response.json(toEntry(data), { status: 201 });
 });

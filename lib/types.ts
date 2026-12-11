@@ -44,4 +44,8 @@ export interface Solution {
   category: string;
   source: 'seed' | 'user';
   updatedAt: string;
+  /** Avis « Cette solution vous a-t-elle aidé ? » : votre réponse (null si aucune). */
+  monAvis: boolean | null;
+  /** Totaux des avis (renseignés pour les administrateurs uniquement). */
+  avis: { oui: number; non: number } | null;
 }

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { requireAdmin } from '@/lib/auth';
+import { noter } from '@/lib/journal';
 import { handler, bad } from '@/lib/api';
 import { installerVersion } from '@/lib/versions';
 
@@ -14,7 +15,7 @@ const Body = z.object({ versionId: z.string().uuid() });
  */
 export const POST = handler(async (req: Request, { params }: { params: Promise<{ id: string }> }) => {
   const { id } = await params;
-  const { supabase } = await requireAdmin();
+  const { supabase, profil } = await requireAdmin();
   const parsed = Body.safeParse(await req.json());
   if (!parsed.success) return bad(parsed.error.flatten());
 
@@ -32,5 +33,7 @@ export const POST = handler(async (req: Request, { params }: { params: Promise<{
     size: v.taille,
     note: `Restauration de la version ${v.numero}`,
   });
+  const { data: d } = await supabase.from('documents').select('titre').eq('id', id).maybeSingle();
+  await noter(profil.userId, 'restauration_version', { documentId: id, libelle: d?.titre });
   return Response.json({ version });
 });

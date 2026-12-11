@@ -6,7 +6,8 @@ import EditDocument from '@/components/EditDocument';
 import DocumentVersions from '@/components/DocumentVersions';
 import BackButton from '@/components/BackButton';
 import { KindBadge, formatDate } from '@/components/ui';
-import { estAdmin } from '@/lib/auth';
+import { estAdmin, getSession } from '@/lib/auth';
+import { noter } from '@/lib/journal';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +16,8 @@ export default async function FilePage({ params }: { params: Promise<{ id: strin
   const entry = await getEntry(id);
   if (!entry) notFound();
   const [linked, all, historique, admin] = await Promise.all([solutionsForDocument(id), loadEntries(), loadVersions(id), estAdmin()]);
+  const session = await getSession();
+  if (session) await noter(session.user.id, 'consultation', { documentId: id, libelle: entry.title });
   const folders = [...new Set(all.map((e) => e.folder))].sort();
 
   // ?v= change à chaque nouvelle version : l'aperçu se recharge après un remplacement

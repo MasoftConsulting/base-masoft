@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { handler, bad } from '@/lib/api';
 import { motDePasseTemporaire, requireAdmin } from '@/lib/auth';
 import { createAdminClient } from '@/lib/supabase/admin';
+import { noter } from '@/lib/journal';
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -48,7 +49,10 @@ export const DELETE = handler(async (_: Request, { params }: Ctx) => {
   const { id } = await params;
   const { profil } = await requireAdmin();
   if (id === profil.userId) return bad('Vous ne pouvez pas supprimer votre propre compte.');
-  const { error } = await createAdminClient().auth.admin.deleteUser(id);
+  const db = createAdminClient();
+  const { data: cible } = await db.from('profils').select('nom, email').eq('user_id', id).maybeSingle();
+  const { error } = await db.auth.admin.deleteUser(id);
   if (error) return bad(error.message, 500);
+  await noter(profil.userId, 'compte_supprime', { libelle: cible ? `${cible.nom || cible.email} (${cible.email})` : id });
   return new Response(null, { status: 204 });
 });
