@@ -9,6 +9,7 @@ const LINKS = [
   { href: '/', label: 'Accueil' },
   { href: '/browse', label: 'Documents' },
   { href: '/solutions', label: 'Diagnostics' },
+  { href: '/favoris', label: 'Favoris' },
 ];
 
 export default function Nav({ email, nom, admin }: { email: string; nom: string; admin: boolean }) {
@@ -81,6 +82,7 @@ export default function Nav({ email, nom, admin }: { email: string; nom: string;
                   <div className="my-1 border-y border-slate-100 py-1">
                     <div className="px-3 pb-1 pt-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">Administration</div>
                     {[
+                      ['/admin', 'Tableau de bord'],
                       ['/admin/utilisateurs', 'Utilisateurs'],
                       ['/admin/groupes', 'Groupes d’accès'],
                       ['/admin/activite', 'Activité'],

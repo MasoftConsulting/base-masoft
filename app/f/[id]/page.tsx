@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getEntry, loadEntries, loadVersions, solutionsForDocument } from '@/lib/kb';
+import { getEntry, loadEntries, loadMesFavoris, loadVersions, solutionsForDocument } from '@/lib/kb';
+import FavoriBouton from '@/components/FavoriBouton';
 import Preview from '@/components/Preview';
 import EditDocument from '@/components/EditDocument';
 import DocumentVersions from '@/components/DocumentVersions';
@@ -15,7 +16,7 @@ export default async function FilePage({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const entry = await getEntry(id);
   if (!entry) notFound();
-  const [linked, all, historique, admin] = await Promise.all([solutionsForDocument(id), loadEntries(), loadVersions(id), estAdmin()]);
+  const [linked, all, historique, admin, favoris] = await Promise.all([solutionsForDocument(id), loadEntries(), loadVersions(id), estAdmin(), loadMesFavoris()]);
   const session = await getSession();
   if (session) await noter(session.user.id, 'consultation', { documentId: id, libelle: entry.title });
   const folders = [...new Set(all.map((e) => e.folder))].sort();
@@ -44,6 +45,7 @@ export default async function FilePage({ params }: { params: Promise<{ id: strin
           <p className="truncate text-sm text-slate-400">{entry.filename}</p>
         </div>
         <div className="flex shrink-0 gap-2">
+          <FavoriBouton documentId={entry.id} initial={favoris.documents.includes(entry.id)} />
           <a href={fileUrl} target="_blank" rel="noreferrer" className="btn-dark">Ouvrir</a>
           <a href={`${fileUrl}&download=1`} className="btn-ghost">Télécharger</a>
         </div>

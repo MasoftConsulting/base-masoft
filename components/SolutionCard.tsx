@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { useEstAdmin } from './Role';
 import { useState } from 'react';
+import FavoriBouton from './FavoriBouton';
 import type { Solution, KbEntry } from '@/lib/types';
 import { KindBadge } from './ui';
 
@@ -23,11 +24,14 @@ export default function SolutionCard({ solution, entries, compact = false }: {
             <span className="rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-brand-700">Équipe</span>
           )}
         </div>
-        {admin && (
-          <Link href={`/solutions/${solution.id}/modifier`} className="rounded-full px-3 py-1 text-xs font-medium text-slate-400 hover:bg-sand hover:text-slate-700">
-            Modifier
-          </Link>
-        )}
+        <div className="flex items-center gap-1">
+          {admin && (
+            <Link href={`/solutions/${solution.id}/modifier`} className="rounded-full px-3 py-1 text-xs font-medium text-slate-400 hover:bg-sand hover:text-slate-700">
+              Modifier
+            </Link>
+          )}
+          <FavoriBouton solutionId={solution.id} initial={solution.favori} compact />
+        </div>
       </div>
 
       <h3 className="text-lg font-bold leading-snug text-ink">{solution.symptom}</h3>

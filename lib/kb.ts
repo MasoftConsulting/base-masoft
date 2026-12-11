@@ -4,7 +4,7 @@ import type { DocVersion, FileKind, KbEntry, Solution } from './types';
 import { getSession } from './auth';
 
 const SOL_COLS =
-  'id, symptome, categorie, mots_cles, etapes, source, updated_at, solution_documents(document_id, ordre), retours_solutions(utile, user_id)';
+  'id, symptome, categorie, mots_cles, etapes, source, updated_at, solution_documents(document_id, ordre), retours_solutions(utile, user_id), favoris(user_id)';
 
 export const DOC_COLS =
   'id, titre, nom_fichier, extension, type, dossier, storage_path, created_at, description, tags, contenu, version, fichier_maj_le, note_version';
@@ -45,6 +45,8 @@ function toSolution(r: any, moi?: { userId: string; admin: boolean }): Solution 
     avis: moi?.admin
       ? { oui: avis.filter((a) => a.utile).length, non: avis.filter((a) => !a.utile).length }
       : null,
+    // L'admin peut lire les favoris de tous : on ne garde que les siens
+    favori: (r.favoris ?? []).some((f: any) => f.user_id === moi?.userId),
   };
 }
 
@@ -160,4 +162,19 @@ export async function loadVersions(documentId: string): Promise<{
     archivedBy: r.archivee_par ?? '',
   }));
   return { versions, auteurs, fichierMajPar };
+}
+
+/** Favoris de l'utilisateur connecté, du plus récent au plus ancien. */
+export async function loadMesFavoris(): Promise<{ documents: string[]; solutions: string[] }> {
+  const s = await getSession();
+  if (!s) return { documents: [], solutions: [] };
+  const { data } = await s.supabase
+    .from('favoris')
+    .select('document_id, solution_id')
+    .eq('user_id', s.user.id)
+    .order('cree_le', { ascending: false });
+  return {
+    documents: (data ?? []).flatMap((f) => (f.document_id ? [f.document_id] : [])),
+    solutions: (data ?? []).flatMap((f) => (f.solution_id ? [f.solution_id] : [])),
+  };
 }

@@ -48,4 +48,6 @@ export interface Solution {
   monAvis: boolean | null;
   /** Totaux des avis (renseignés pour les administrateurs uniquement). */
   avis: { oui: number; non: number } | null;
+  /** Dans les favoris de l'utilisateur connecté. */
+  favori: boolean;
 }

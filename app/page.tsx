@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { loadEntries, loadSolutions } from '@/lib/kb';
+import { loadEntries, loadMesFavoris, loadSolutions } from '@/lib/kb';
 import SearchExperience from '@/components/SearchExperience';
 import FileCard from '@/components/FileCard';
 import { estAdmin } from '@/lib/auth';
@@ -7,7 +7,10 @@ import { estAdmin } from '@/lib/auth';
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  const [entries, solutions, admin] = await Promise.all([loadEntries(), loadSolutions(), estAdmin()]);
+  const [entries, solutions, admin, favoris] = await Promise.all([loadEntries(), loadSolutions(), estAdmin(), loadMesFavoris()]);
+  const parId = new Map(entries.map((e) => [e.id, e]));
+  const docsFavoris = favoris.documents.map((id) => parId.get(id)).filter((e): e is NonNullable<typeof e> => !!e);
+  const solsFavorites = solutions.filter((s) => s.favori);
 
   const stats = [
     { label: 'Documents', value: entries.length, hint: 'Parcourir', href: '/browse' },
@@ -47,6 +50,24 @@ export default async function HomePage() {
           </Link>
         ))}
       </div>
+
+      {(docsFavoris.length > 0 || solsFavorites.length > 0) && (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-bold">Vos favoris</h2>
+            <Link href="/favoris" className="text-sm font-medium text-brand-600 hover:underline">Tout voir</Link>
+          </div>
+          <div className="card p-2">
+            {docsFavoris.slice(0, 5).map((e) => <FileCard key={e.id} entry={e} />)}
+            {solsFavorites.slice(0, 3).map((s) => (
+              <Link key={s.id} href="/favoris" className="flex items-center gap-4 rounded-2xl px-3 py-3.5 transition hover:bg-sand">
+                <span className="w-16 shrink-0 rounded-md bg-emerald-50 px-1.5 py-0.5 text-center text-[10px] font-bold uppercase text-emerald-700">Solution</span>
+                <span className="truncate font-medium text-ink">{s.symptom}</span>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
 
       {recents.length > 0 && (
         <section className="space-y-3">
