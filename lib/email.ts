@@ -1,6 +1,5 @@
 import 'server-only';
 import nodemailer, { type Transporter } from 'nodemailer';
-import { createAdminClient } from './supabase/admin';
 
 /**
  * Envoi d'e-mails par SMTP (boîte mail de l'entreprise), avec nodemailer.
@@ -86,60 +85,4 @@ export function emailIdentifiants(o: { nom: string; email: string; motDePasse: s
   );
   const texte = `Bonjour ${o.nom},\n\n${intro} Voici vos identifiants :\n\nAdresse : ${o.site}\nEmail : ${o.email}\nMot de passe temporaire : ${o.motDePasse}\n\nÀ votre première connexion, il vous sera demandé de choisir votre propre mot de passe.`;
   return { sujet, html, texte };
-}
-
-/** Prévient un membre des dossiers, documents ou solutions qu'il peut désormais lire. */
-export function emailNouveauxAcces(o: { nom: string; elements: string[]; site: string }) {
-  const max = 15;
-  const liste = o.elements.slice(0, max);
-  const reste = o.elements.length - liste.length;
-  const html = gabarit(
-    `Bonjour ${echap(o.nom)},`,
-    `<p style="margin:0 0 12px">De nouveaux contenus sont disponibles pour vous sur la base de connaissance :</p>
-<ul style="margin:0 0 12px;padding-left:20px">${liste.map((e) => `<li style="margin:4px 0">${echap(e)}</li>`).join('')}${reste > 0 ? `<li style="margin:4px 0;color:#64748b">et ${reste} autre${reste > 1 ? 's' : ''}</li>` : ''}</ul>`,
-    { lien: o.site, texte: 'Ouvrir la base de connaissance' },
-  );
-  const texte = `Bonjour ${o.nom},\n\nDe nouveaux contenus sont disponibles pour vous sur la base de connaissance :\n\n${liste.map((e) => `- ${e}`).join('\n')}${reste > 0 ? `\n- et ${reste} autre(s)` : ''}\n\n${o.site}`;
-  return { sujet: 'Nouveaux contenus disponibles pour vous', html, texte };
-}
-
-type Attribution = { dossier: string | null; document_id: string | null; solution_id: string | null };
-
-/** Libellés lisibles des attributions : « Dossier Guide », titre du document, symptôme de la solution. */
-export async function libellesAcces(lignes: Attribution[]) {
-  const db = createAdminClient();
-  const docIds = lignes.flatMap((l) => (l.document_id ? [l.document_id] : []));
-  const solIds = lignes.flatMap((l) => (l.solution_id ? [l.solution_id] : []));
-  const [{ data: docs }, { data: sols }] = await Promise.all([
-    docIds.length ? db.from('documents').select('id, titre').in('id', docIds) : Promise.resolve({ data: [] as { id: string; titre: string }[] }),
-    solIds.length ? db.from('solutions').select('id, symptome').in('id', solIds) : Promise.resolve({ data: [] as { id: string; symptome: string }[] }),
-  ]);
-  const titres = new Map((docs ?? []).map((d) => [d.id, d.titre]));
-  const symptomes = new Map((sols ?? []).map((s) => [s.id, s.symptome]));
-  return lignes.flatMap((l) =>
-    l.dossier != null ? [`Dossier « ${l.dossier} »`]
-      : l.document_id ? (titres.has(l.document_id) ? [titres.get(l.document_id)!] : [])
-        : l.solution_id && symptomes.has(l.solution_id) ? [`Solution : ${symptomes.get(l.solution_id)}`] : [],
-  );
-}
-
-/**
- * Prévient chaque membre (pas les admins) des nouveaux contenus qu'il peut lire.
- * Renvoie le nombre de membres prévenus.
- */
-export async function prevenirMembres(userIds: string[], nouveaux: Attribution[], site: string) {
-  if (!emailActif() || !userIds.length || !nouveaux.length) return 0;
-  const db = createAdminClient();
-  const { data: profils } = await db.from('profils').select('user_id, nom, email, role').in('user_id', userIds);
-  const elements = await libellesAcces(nouveaux);
-  if (!elements.length) return 0;
-  const envois = await Promise.all(
-    (profils ?? [])
-      .filter((p) => p.role === 'membre')
-      .map((p) => {
-        const m = emailNouveauxAcces({ nom: p.nom || p.email.split('@')[0], elements, site });
-        return envoyerEmail(p.email, m.sujet, m.html, m.texte);
-      }),
-  );
-  return envois.filter((e) => e.envoye).length;
 }

@@ -3,6 +3,7 @@ import { notifierSucces } from '@/components/Toaster';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import BackButton from '@/components/BackButton';
+import CaseConfidentiel from '@/components/CaseConfidentiel';
 import FolderCombobox from '@/components/FolderCombobox';
 import { formatBytes } from '@/components/ui';
 import { createDocument, proposeDescription, removeFromStorage, uploadToStorage } from '@/lib/upload-client';
@@ -30,6 +31,7 @@ export default function UploadClient({ folders }: { folders: string[] }) {
   const router = useRouter();
   const [items, setItems] = useState<Item[]>([]);
   const [folder, setFolder] = useState('Fichiers ajoutés');
+  const [confidentiel, setConfidentiel] = useState(false);
   const [title, setTitle] = useState('');
   const [drag, setDrag] = useState(false);
   const [running, setRunning] = useState(false);
@@ -100,6 +102,7 @@ export default function UploadClient({ folders }: { folders: string[] }) {
           title: seul ? title : undefined,
           description: it.desc.trim(),
           folder: folder.trim() || 'Fichiers ajoutés',
+          confidentiel,
         });
         patch(it.key, { status: 'ok', id: doc.id });
         lastId = doc.id;
@@ -160,6 +163,8 @@ export default function UploadClient({ folders }: { folders: string[] }) {
             </div>
           )}
         </div>
+
+        <CaseConfidentiel checked={confidentiel} onChange={setConfidentiel} disabled={running} pluriel={items.length > 1} />
 
         {items.length > 0 && (
           <ul className="space-y-3">

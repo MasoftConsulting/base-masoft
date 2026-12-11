@@ -15,6 +15,15 @@ const KIND_STYLE: Record<string, { label: string; cls: string }> = {
 
 export const kindLabel = (k: FileKind | string) => (KIND_STYLE[k] ?? KIND_STYLE.unknown).label;
 
+/** Petit badge « Confidentiel » (documents visibles par les seuls admins). */
+export function ConfidentielBadge() {
+  return (
+    <span title="Visible seulement par les administrateurs" className="shrink-0 rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700">
+      🔒 Confidentiel
+    </span>
+  );
+}
+
 export function KindBadge({ kind, className = '' }: { kind: FileKind | string; className?: string }) {
   const s = KIND_STYLE[kind] ?? KIND_STYLE.unknown;
   return (

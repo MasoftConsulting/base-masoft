@@ -37,7 +37,7 @@ export async function proposeDescription(storagePath: string, filename: string, 
 export async function createDocument(
   file: File,
   storagePath: string,
-  meta: { title?: string; description?: string; folder?: string } = {},
+  meta: { title?: string; description?: string; folder?: string; confidentiel?: boolean } = {},
 ): Promise<KbEntry> {
   const r = await fetch('/api/documents', {
     method: 'POST',
@@ -52,7 +52,7 @@ export async function createDocument(
 /** Envoie un fichier dans Supabase Storage puis crée sa fiche. */
 export async function uploadDocument(
   file: File,
-  meta: { title?: string; description?: string; folder?: string } = {},
+  meta: { title?: string; description?: string; folder?: string; confidentiel?: boolean } = {},
 ): Promise<KbEntry> {
   return createDocument(file, await uploadToStorage(file), meta);
 }

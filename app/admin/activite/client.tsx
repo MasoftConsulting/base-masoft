@@ -51,7 +51,7 @@ export default function ActiviteClient({ evenements }: { evenements: Evenement[]
           <option value="lectures">Consultations et téléchargements</option>
           <option value="modifications">Ajouts et modifications</option>
           <option value="suppressions">Suppressions et restaurations</option>
-          <option value="administration">Comptes, groupes, accès et sauvegardes</option>
+          <option value="administration">Comptes et sauvegardes</option>
         </select>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Document ou solution…" className="input bg-white py-2.5" />
       </div>

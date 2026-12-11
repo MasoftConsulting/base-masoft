@@ -58,20 +58,18 @@ export default async function TableauDeBord() {
     { data: favoris },
     { data: profils },
     { data: usersData },
-    { data: membresGroupes },
     { count: nbRecherches },
     { count: nbCorbeilleDocs },
     { count: nbCorbeilleSols },
     { data: derniereSauvegarde },
   ] = await Promise.all([
     lireJournal(db),
-    supabase.from('documents').select('id, titre, description').is('supprime_le', null),
+    supabase.from('documents').select('id, titre, description, confidentiel').is('supprime_le', null),
     supabase.from('solutions').select('id, symptome').is('supprime_le', null),
     supabase.from('retours_solutions').select('solution_id, utile'),
     supabase.from('favoris').select('document_id, solution_id'),
     supabase.from('profils').select('user_id, nom, email, role'),
     db.auth.admin.listUsers({ perPage: 1000 }),
-    supabase.from('groupe_membres').select('user_id, groupes(nom)'),
     supabase.from('recherches').select('id', { count: 'exact', head: true }).gte('cree_le', debut),
     supabase.from('documents').select('id', { count: 'exact', head: true }).not('supprime_le', 'is', null),
     supabase.from('solutions').select('id', { count: 'exact', head: true }).not('supprime_le', 'is', null),
@@ -91,18 +89,12 @@ export default async function TableauDeBord() {
 
   // ── Comptes
   const derniereConnexion = new Map((usersData?.users ?? []).map((u) => [u.id, u.last_sign_in_at ?? null]));
-  const groupesDe = new Map<string, string[]>();
-  for (const gm of (membresGroupes ?? []) as { user_id: string; groupes: { nom: string } | { nom: string }[] | null }[]) {
-    const g = Array.isArray(gm.groupes) ? gm.groupes[0] : gm.groupes;
-    if (g) groupesDe.set(gm.user_id, [...(groupesDe.get(gm.user_id) ?? []), g.nom]);
-  }
   const consultParUser = compter(recent.filter((l) => l.action === 'consultation'), (l) => l.user_id);
   const membres = (profils ?? [])
     .filter((p) => p.role === 'membre')
     .map((p) => ({
       id: p.user_id as string,
       nom: (p.nom as string) || (p.email as string).split('@')[0],
-      groupes: groupesDe.get(p.user_id) ?? [],
       connexion: derniereConnexion.get(p.user_id) ?? null,
       consultations: consultParUser.get(p.user_id) ?? 0,
     }))
@@ -159,7 +151,11 @@ export default async function TableauDeBord() {
           note={`sur les ${PERIODE} derniers jours`}
           lien={{ href: '/admin/recherches', texte: 'Voir les recherches' }}
         />
-        <Tuile libelle="Documents" valeur={docs.length} note={`${sols.length} solution${sols.length > 1 ? 's' : ''} de diagnostic`} />
+        <Tuile
+          libelle="Documents"
+          valeur={docs.length}
+          note={`dont ${docs.filter((d) => d.confidentiel).length} confidentiel${docs.filter((d) => d.confidentiel).length > 1 ? 's' : ''} · ${sols.length} solution${sols.length > 1 ? 's' : ''}`}
+        />
         <Tuile
           libelle="Fiches sans description"
           valeur={sansDescription}
@@ -227,7 +223,6 @@ export default async function TableauDeBord() {
               <thead>
                 <tr className="border-b border-slate-100 text-left text-xs text-slate-500">
                   <th className="px-5 py-3 font-medium">Nom</th>
-                  <th className="px-5 py-3 font-medium">Groupes</th>
                   <th className="px-5 py-3 font-medium">Dernière connexion</th>
                   <th className="px-5 py-3 text-right font-medium">Consultations ({PERIODE} j)</th>
                 </tr>
@@ -236,9 +231,8 @@ export default async function TableauDeBord() {
                 {membres.map((m) => (
                   <tr key={m.id} className="border-b border-slate-50 last:border-0">
                     <td className="px-5 py-3">
-                      <Link href={`/admin/utilisateurs/${m.id}/acces`} className="font-medium text-ink hover:text-brand-600">{m.nom}</Link>
+                      <span className="font-medium text-ink">{m.nom}</span>
                     </td>
-                    <td className="px-5 py-3 text-slate-600">{m.groupes.join(', ') || '—'}</td>
                     <td className={`px-5 py-3 ${m.connexion ? 'text-slate-600' : 'font-medium text-amber-700'}`}>
                       {m.connexion ? ilYa(m.connexion) : 'Jamais connecté'}
                     </td>

@@ -7,7 +7,7 @@ const SOL_COLS =
   'id, symptome, categorie, mots_cles, etapes, source, updated_at, solution_documents(document_id, ordre), retours_solutions(utile, user_id), favoris(user_id)';
 
 export const DOC_COLS =
-  'id, titre, nom_fichier, extension, type, dossier, storage_path, created_at, description, tags, contenu, version, fichier_maj_le, note_version';
+  'id, titre, nom_fichier, extension, type, dossier, storage_path, created_at, description, tags, contenu, version, fichier_maj_le, note_version, confidentiel';
 
 export function toEntry(r: any): KbEntry {
   return {
@@ -25,6 +25,7 @@ export function toEntry(r: any): KbEntry {
     version: r.version ?? 1,
     fileUpdatedAt: r.fichier_maj_le ?? r.created_at,
     versionNote: r.note_version ?? '',
+    confidentiel: !!r.confidentiel,
   };
 }
 

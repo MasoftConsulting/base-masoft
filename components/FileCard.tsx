@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { KbEntry } from '@/lib/types';
-import { KindBadge, Tag } from './ui';
+import { ConfidentielBadge, KindBadge, Tag } from './ui';
 
 export default function FileCard({ entry, matchedTags = [], snippet }: {
   entry: KbEntry; matchedTags?: string[]; snippet?: string;
@@ -15,6 +15,7 @@ export default function FileCard({ entry, matchedTags = [], snippet }: {
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline gap-2">
           <span className="truncate font-medium text-ink group-hover:text-brand-700">{entry.title}</span>
+          {entry.confidentiel && <ConfidentielBadge />}
           <span className="hidden shrink-0 text-xs text-slate-400 sm:inline">{entry.folder}</span>
         </div>
         {text && <p className="mt-0.5 line-clamp-2 text-[13px] leading-relaxed text-slate-500">{text}</p>}

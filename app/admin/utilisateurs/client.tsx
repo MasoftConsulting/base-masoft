@@ -13,10 +13,6 @@ export interface Ligne {
   role: 'admin' | 'membre';
   creeLe: string;
   derniereConnexion: string | null;
-  /** Résumé des accès d'un membre, ex. « 2 dossiers · 1 solution » ('' si rien). */
-  acces: string;
-  /** Groupes d'accès dont le membre fait partie. */
-  groupes: string[];
 }
 
 async function call(url: string, init: RequestInit) {
@@ -198,15 +194,9 @@ export default function UtilisateursClient({ lignes, moi, emailActif = false }: 
                         <option value="membre">Membre</option>
                         <option value="admin">Admin</option>
                       </select>
-                      {l.role === 'admin' ? (
-                        <p className="mt-1.5 text-xs text-slate-400">Accès complet</p>
-                      ) : (
-                        <Link href={`/admin/utilisateurs/${l.id}/acces`} className={`mt-1.5 block text-xs font-medium hover:underline ${l.acces || l.groupes.length ? 'text-brand-600' : 'text-amber-600'}`}>
-                          {l.acces || l.groupes.length
-                            ? `Lit : ${[l.acces, l.groupes.length ? `${l.groupes.length > 1 ? 'groupes' : 'groupe'} ${l.groupes.join(', ')}` : ''].filter(Boolean).join(' + ')}`
-                            : 'Aucun accès : à attribuer'} →
-                        </Link>
-                      )}
+                      <p className="mt-1.5 text-xs text-slate-400">
+                        {l.role === 'admin' ? 'Accès complet, documents confidentiels compris' : 'Lecture seule, sauf documents confidentiels'}
+                      </p>
                     </td>
                     <td className="text-xs text-slate-500 md:px-5 md:py-4">
                       {l.derniereConnexion ? formatDate(l.derniereConnexion) : <span className="text-slate-400">Jamais connecté</span>}

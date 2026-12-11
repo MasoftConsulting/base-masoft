@@ -18,6 +18,8 @@ export interface KbEntry {
   /** Date à laquelle le fichier courant a été mis en ligne. */
   fileUpdatedAt: string;
   versionNote: string;
+  /** Visible par les seuls administrateurs. */
+  confidentiel: boolean;
 }
 
 /** Ancienne version d'un fichier (table basedeconnaissance.document_versions). */

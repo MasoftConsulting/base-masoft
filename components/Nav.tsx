@@ -84,7 +84,6 @@ export default function Nav({ email, nom, admin }: { email: string; nom: string;
                     {[
                       ['/admin', 'Tableau de bord'],
                       ['/admin/utilisateurs', 'Utilisateurs'],
-                      ['/admin/groupes', 'Groupes d’accès'],
                       ['/admin/activite', 'Activité'],
                       ['/admin/recherches', 'Recherches sans résultat'],
                       ['/admin/corbeille', 'Corbeille'],

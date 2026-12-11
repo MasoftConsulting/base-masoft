@@ -18,6 +18,7 @@ const Body = z.object({
   description: z.string().trim().default(''),
   folder: z.string().trim().min(1).default('Fichiers ajoutés'),
   tags: z.array(z.string().trim().min(1)).optional(),
+  confidentiel: z.boolean().default(false),
 });
 
 /**
@@ -52,6 +53,7 @@ export const POST = handler(async (req: Request) => {
       tags: b.tags?.length ? b.tags : inferTags(b.filename, b.folder),
       contenu,
       source: 'upload',
+      confidentiel: b.confidentiel,
     })
     .select(DOC_COLS)
     .single();

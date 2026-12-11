@@ -1,6 +1,7 @@
 'use client';
 import { notifierSucces } from '@/components/Toaster';
 import FolderCombobox from './FolderCombobox';
+import CaseConfidentiel from './CaseConfidentiel';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { KbEntry } from '@/lib/types';
@@ -15,6 +16,7 @@ export default function EditDocument({ entry, folders }: { entry: KbEntry; folde
   const [desc, setDesc] = useState(entry.description);
   const [tags, setTags] = useState(entry.tags.join(', '));
   const [folder, setFolder] = useState(entry.folder);
+  const [confidentiel, setConfidentiel] = useState(entry.confidentiel);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -28,6 +30,7 @@ export default function EditDocument({ entry, folders }: { entry: KbEntry; folde
         title,
         description: desc,
         folder,
+        confidentiel,
         tags: tags.split(',').map((t) => t.trim()).filter(Boolean),
       }),
     });
@@ -62,6 +65,9 @@ export default function EditDocument({ entry, folders }: { entry: KbEntry; folde
             <p className="text-sm text-slate-400">{admin ? 'Aucune description. Ajoutez-en une pour aider vos collègues à trouver ce document.' : 'Aucune description.'}</p>
           )}
         </div>
+        {admin && entry.confidentiel && (
+          <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">🔒 Confidentiel : visible seulement par les administrateurs.</p>
+        )}
         {entry.tags.length > 0 && (
           <div className="flex flex-wrap gap-1">{entry.tags.map((t) => <Tag key={t}>{t}</Tag>)}</div>
         )}
@@ -89,6 +95,7 @@ export default function EditDocument({ entry, folders }: { entry: KbEntry; folde
         <label className="label" htmlFor="g">Tags <span className="font-normal text-slate-400">(séparés par des virgules)</span></label>
         <input id="g" value={tags} onChange={(e) => setTags(e.target.value)} className="input py-2.5" />
       </div>
+      <CaseConfidentiel checked={confidentiel} onChange={setConfidentiel} />
       {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
       <div className="flex gap-2">
         <button onClick={save} disabled={busy || !title.trim()} className="btn-primary flex-1">{busy ? '…' : 'Enregistrer'}</button>

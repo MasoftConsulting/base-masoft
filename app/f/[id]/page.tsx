@@ -6,7 +6,7 @@ import Preview from '@/components/Preview';
 import EditDocument from '@/components/EditDocument';
 import DocumentVersions from '@/components/DocumentVersions';
 import BackButton from '@/components/BackButton';
-import { KindBadge, formatDate } from '@/components/ui';
+import { ConfidentielBadge, KindBadge, formatDate } from '@/components/ui';
 import { estAdmin, getSession } from '@/lib/auth';
 import { noter } from '@/lib/journal';
 
@@ -31,6 +31,7 @@ export default async function FilePage({ params }: { params: Promise<{ id: strin
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-500">
             <KindBadge kind={entry.kind} />
+            {entry.confidentiel && <ConfidentielBadge />}
             <Link href="/browse" className="hover:text-ink">{entry.folder}</Link>
             <span aria-hidden>·</span>
             <span>Ajouté le {formatDate(entry.createdAt)}</span>

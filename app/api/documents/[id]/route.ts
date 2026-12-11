@@ -10,6 +10,7 @@ const Patch = z.object({
   description: z.string().trim().optional(),
   tags: z.array(z.string().trim().min(1)).optional(),
   folder: z.string().trim().min(1).optional(),
+  confidentiel: z.boolean().optional(),
 });
 
 export const PATCH = handler(async (req: Request, { params }: Ctx) => {
@@ -17,11 +18,11 @@ export const PATCH = handler(async (req: Request, { params }: Ctx) => {
   const { supabase, profil } = await requireAdmin();
   const parsed = Patch.safeParse(await req.json());
   if (!parsed.success) return bad(parsed.error.flatten());
-  const { title, description, tags, folder } = parsed.data;
+  const { title, description, tags, folder, confidentiel } = parsed.data;
 
   const { data, error } = await supabase
     .from('documents')
-    .update({ titre: title, description, tags, dossier: folder })
+    .update({ titre: title, description, tags, dossier: folder, confidentiel })
     .eq('id', id)
     .select('titre')
     .single();
